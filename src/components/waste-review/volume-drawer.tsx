@@ -103,7 +103,7 @@ function VolumeDetails({ volume }: { volume: Volume }) {
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
           {details}
           <section
-            ref={justSaved ? (node) => node?.focus() : undefined}
+            ref={justSaved ? focusOnMount : undefined}
             tabIndex={-1}
             aria-labelledby="review-heading"
             className="flex flex-col gap-3 outline-none"
@@ -136,6 +136,14 @@ function VolumeDetails({ volume }: { volume: Volume }) {
       )}
     </>
   )
+}
+
+function focusOnMount(node: HTMLElement | null) {
+  node?.focus()
+}
+
+function scrollIntoViewOnMount(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "nearest" })
 }
 
 function VolumeFacts({ volume }: { volume: Volume }) {
@@ -265,7 +273,9 @@ function ReviewForm({
               }}
             />
             <div className="flex items-start justify-between gap-3">
-              <FieldError id={errorId}>{noteError}</FieldError>
+              <FieldError id={errorId} ref={scrollIntoViewOnMount}>
+                {noteError}
+              </FieldError>
               <FieldDescription
                 id={countId}
                 className={cn(
