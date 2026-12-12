@@ -1,0 +1,314 @@
+[
+  {
+    "id": "vol-001",
+    "name": "analytics-scratch-01",
+    "region": "us-east-1",
+    "tier": "Major",
+    "findingSummary": "Unattached for 94 days with provisioned IOPS",
+    "owner": "Dana Levi",
+    "lastAttached": "2025-11-10T08:12:00Z",
+    "volumeType": "io2",
+    "sizeGiB": 2048,
+    "state": "available",
+    "monthlyCostUsd": 1480.0,
+    "estimatedMonthlySavingsUsd": 1480.0,
+    "evidence": [
+      {
+        "title": "Unattached",
+        "detail": "The volume has had no attached instance since 10 Nov 2025."
+      },
+      {
+        "title": "Provisioned IOPS still billed",
+        "detail": "10,000 provisioned IOPS continue to be charged while the volume is idle."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-002",
+    "name": "ml-training-cache",
+    "region": "us-west-2",
+    "tier": "Major",
+    "findingSummary": "Attached but no I/O for 60 days",
+    "owner": "Omar Haddad",
+    "lastAttached": "2026-02-11T07:30:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 4096,
+    "state": "in-use",
+    "monthlyCostUsd": 368.0,
+    "estimatedMonthlySavingsUsd": 330.0,
+    "evidence": [
+      {
+        "title": "No read or write activity",
+        "detail": "CloudWatch shows zero read and write operations for the last 60 days."
+      },
+      {
+        "title": "Instance is stopped",
+        "detail": "The attached instance has been stopped since 12 Dec 2025, so the volume is billed but unused."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-003",
+    "name": null,
+    "region": "eu-west-1",
+    "tier": "Major",
+    "findingSummary": "Unattached io1 volume with 5,000 provisioned IOPS",
+    "owner": "Priya Nair",
+    "lastAttached": null,
+    "volumeType": "io1",
+    "sizeGiB": 1024,
+    "state": "available",
+    "monthlyCostUsd": 640.0,
+    "estimatedMonthlySavingsUsd": 640.0,
+    "evidence": [
+      {
+        "title": "No name or attachment history",
+        "detail": "The volume has no Name tag and no recorded attachment, so its purpose is unclear."
+      },
+      {
+        "title": "High-cost volume type",
+        "detail": "io1 with 5,000 IOPS costs about 5x a comparable gp3 volume."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-004",
+    "name": "orders-db-data",
+    "region": "us-east-1",
+    "tier": "Significant",
+    "findingSummary": "Only 12% of 1,000 GiB is used",
+    "owner": "Maya Chen",
+    "lastAttached": "2026-02-11T10:05:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 1000,
+    "state": "in-use",
+    "monthlyCostUsd": 92.0,
+    "estimatedMonthlySavingsUsd": 64.0,
+    "evidence": [
+      {
+        "title": "Low filesystem usage",
+        "detail": "Peak used space over 30 days was 118 GiB of 1,000 GiB."
+      },
+      {
+        "title": "Growth is slow",
+        "detail": "Used space has grown about 2 GiB per month over the last quarter."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-005",
+    "name": "legacy-app-root",
+    "region": "eu-central-1",
+    "tier": "Significant",
+    "findingSummary": "gp2 volume can move to gp3",
+    "owner": "Noah Patel",
+    "lastAttached": "2026-02-10T22:41:00Z",
+    "volumeType": "gp2",
+    "sizeGiB": 500,
+    "state": "in-use",
+    "monthlyCostUsd": 50.0,
+    "estimatedMonthlySavingsUsd": 10.0,
+    "evidence": [
+      {
+        "title": "Older volume type",
+        "detail": "gp2 is billed per GiB at a higher rate than gp3 for the same size."
+      },
+      {
+        "title": "Baseline needs are met by gp3",
+        "detail": "Peak IOPS was 640, well below the 3,000 included with gp3."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-006",
+    "name": "Finance Reconciliation Batch Staging Volume with Extended Retention and Multi-Region Replication Window",
+    "region": "us-east-1",
+    "tier": "Significant",
+    "findingSummary": "Provisioned IOPS are far above peak usage",
+    "owner": "Elena Rossi",
+    "lastAttached": "2026-02-11T09:20:00Z",
+    "volumeType": "io2",
+    "sizeGiB": 800,
+    "state": "in-use",
+    "monthlyCostUsd": 610.0,
+    "estimatedMonthlySavingsUsd": 420.0,
+    "evidence": [
+      {
+        "title": "IOPS headroom",
+        "detail": "Provisioned 12,000 IOPS; peak observed over 30 days was 1,450."
+      },
+      {
+        "title": "Batch workload",
+        "detail": "Usage spikes only during nightly runs and returns to near zero within two hours."
+      }
+    ],
+    "reviewed": true,
+    "reviewNote": "Confirmed with the finance platform team; they will reduce IOPS after quarter close."
+  },
+  {
+    "id": "vol-007",
+    "name": "build-cache-eu",
+    "region": "eu-west-1",
+    "tier": "Significant",
+    "findingSummary": "Provisioned throughput exceeds peak usage",
+    "owner": "Jordan Kim",
+    "lastAttached": "2026-02-11T06:55:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 600,
+    "state": "in-use",
+    "monthlyCostUsd": 78.0,
+    "estimatedMonthlySavingsUsd": 38.0,
+    "evidence": [
+      {
+        "title": "Throughput above need",
+        "detail": "Throughput is provisioned at 500 MiB/s; the 30-day peak was 90 MiB/s."
+      },
+      {
+        "title": "Stable pattern",
+        "detail": "The same pattern holds for 11 of the last 12 weeks."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-008",
+    "name": "logs-archive",
+    "region": "us-west-2",
+    "tier": "Moderate",
+    "findingSummary": "Rarely read data on a general purpose volume",
+    "owner": "Sam Okafor",
+    "lastAttached": "2026-02-09T18:00:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 3000,
+    "state": "in-use",
+    "monthlyCostUsd": 240.0,
+    "estimatedMonthlySavingsUsd": 110.0,
+    "evidence": [
+      {
+        "title": "Low read rate",
+        "detail": "Fewer than 20 read operations per day over the last 30 days."
+      },
+      {
+        "title": "Cold access pattern",
+        "detail": "Writes stopped 45 days ago; the volume is effectively read-only."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-009",
+    "name": null,
+    "region": "ap-southeast-2",
+    "tier": "Moderate",
+    "findingSummary": "Old snapshots cost more than the volume",
+    "owner": "Lior Barak",
+    "lastAttached": "2026-01-28T12:00:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 200,
+    "state": "in-use",
+    "monthlyCostUsd": 20.0,
+    "estimatedMonthlySavingsUsd": 45.0,
+    "evidence": [
+      {
+        "title": "Snapshot retention",
+        "detail": "14 snapshots older than 180 days remain for this volume."
+      },
+      {
+        "title": "Retention policy mismatch",
+        "detail": "The volume's lifecycle policy keeps 30 days."
+      }
+    ],
+    "reviewed": true,
+    "reviewNote": "Snapshots are retained for an audit; revisit next quarter."
+  },
+  {
+    "id": "vol-010",
+    "name": "staging-redis",
+    "region": "eu-central-1",
+    "tier": "Moderate",
+    "findingSummary": "Only 30% of 400 GiB is used",
+    "owner": "Priya Nair",
+    "lastAttached": "2026-02-11T08:00:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 400,
+    "state": "in-use",
+    "monthlyCostUsd": 37.0,
+    "estimatedMonthlySavingsUsd": 18.0,
+    "evidence": [
+      {
+        "title": "Moderate usage",
+        "detail": "Peak used space was 121 GiB of 400 GiB."
+      },
+      {
+        "title": "Non-production",
+        "detail": "The volume is tagged env=staging."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-011",
+    "name": "dev-sandbox-02",
+    "region": "us-east-1",
+    "tier": "Minor",
+    "findingSummary": "Small unattached volume",
+    "owner": null,
+    "lastAttached": "2025-12-18T15:30:00Z",
+    "volumeType": "gp3",
+    "sizeGiB": 8,
+    "state": "available",
+    "monthlyCostUsd": 0.64,
+    "estimatedMonthlySavingsUsd": 0.64,
+    "evidence": [
+      {
+        "title": "Unattached",
+        "detail": "Unattached since 18 Dec 2025."
+      },
+      {
+        "title": "Very small",
+        "detail": "At 8 GiB the potential saving is small."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  },
+  {
+    "id": "vol-012",
+    "name": "jenkins-agent-root",
+    "region": "us-west-2",
+    "tier": "Minor",
+    "findingSummary": "gp2 root volume with small savings",
+    "owner": "Sam Okafor",
+    "lastAttached": "2026-02-11T10:10:00Z",
+    "volumeType": "gp2",
+    "sizeGiB": 30,
+    "state": "in-use",
+    "monthlyCostUsd": 3.0,
+    "estimatedMonthlySavingsUsd": 0.6,
+    "evidence": [
+      {
+        "title": "Older volume type",
+        "detail": "gp2 root volume; gp3 would be slightly cheaper."
+      },
+      {
+        "title": "Short-lived",
+        "detail": "Agent instances are replaced every two weeks."
+      }
+    ],
+    "reviewed": false,
+    "reviewNote": null
+  }
+]
