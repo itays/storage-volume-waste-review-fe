@@ -21,6 +21,9 @@ import type { Volume } from "@/lib/volumes"
 
 const NO_VOLUMES: Volume[] = []
 
+const FIT_TEXT =
+  "block truncate @4xl:overflow-visible @4xl:whitespace-normal @4xl:wrap-break-word"
+
 export type OpenVolume = (volume: Volume, opener: HTMLElement) => void
 
 const features = tableFeatures({
@@ -33,23 +36,33 @@ const helper = createColumnHelper<typeof features, Volume>()
 const columns = helper.columns([
   helper.accessor("name", {
     header: "Volume",
-    meta: { className: "w-[29%]" },
+    meta: { className: "w-[27%]" },
     cell: ({ row, table }) => {
       const volume = row.original
       return (
         <button
           type="button"
-          className="rounded-sm text-left font-medium wrap-break-word underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={cn(
+            FIT_TEXT,
+            "max-w-full rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          )}
           onClick={(event) =>
             table.options.meta?.openVolume(volume, event.currentTarget)
           }
         >
           {volume.name ?? (
             <>
-              <span className="block font-normal text-muted-foreground">
+              <span
+                className={cn(FIT_TEXT, "font-normal text-muted-foreground")}
+              >
                 Unnamed volume
               </span>
-              <span className="block font-mono text-xs font-normal text-muted-foreground">
+              <span
+                className={cn(
+                  FIT_TEXT,
+                  "font-mono text-xs font-normal text-muted-foreground"
+                )}
+              >
                 {volume.id}
               </span>
             </>
@@ -60,26 +73,28 @@ const columns = helper.columns([
   }),
   helper.accessor("region", {
     header: "Region",
-    meta: { className: "w-[14%]" },
+    meta: { className: "w-[13%]" },
+    cell: ({ getValue }) => <span className={FIT_TEXT}>{getValue()}</span>,
   }),
   helper.accessor("tier", {
     header: "Savings tier",
-    meta: { className: "w-[12%]" },
+    meta: { className: "w-[13%]" },
     cell: ({ getValue }) => <TierBadge tier={getValue()} />,
   }),
   helper.accessor("findingSummary", {
     header: "Finding",
-    meta: { className: "w-[27%]" },
+    meta: { className: "w-[25%]" },
+    cell: ({ getValue }) => <span className={FIT_TEXT}>{getValue()}</span>,
   }),
   helper.accessor("reviewed", {
     header: "Review status",
-    meta: { className: "w-[12%]" },
+    meta: { className: "w-[14%]" },
     cell: ({ getValue }) => <ReviewStatus reviewed={getValue()} />,
   }),
   helper.display({
     id: "details",
     header: () => <span className="sr-only">Details</span>,
-    meta: { className: "w-[6%] text-right" },
+    meta: { className: "w-[8%] text-right" },
     cell: ({ row, table }) => {
       const volume = row.original
       return (
@@ -104,8 +119,8 @@ const SKELETON_ROW_IDS = Array.from(
 )
 
 const HEAD_CLASS =
-  "border-b px-4 text-xs font-medium whitespace-normal text-muted-foreground"
-const CELL_CLASS = "px-4 py-3 align-middle whitespace-normal wrap-break-word"
+  "border-b px-3 text-xs font-medium whitespace-normal text-muted-foreground"
+const CELL_CLASS = "px-3 py-3 align-middle whitespace-normal"
 
 export function VolumeTable({
   volumes,
@@ -129,8 +144,8 @@ export function VolumeTable({
     <Table
       aria-label="Storage volumes"
       aria-busy={busy || !volumes}
-      containerClassName="min-h-0 flex-1 overflow-auto border-t"
-      className="min-w-3xl table-fixed border-separate border-spacing-0"
+      containerClassName="@container min-h-0 flex-1 overflow-auto border-t"
+      className="min-w-4xl table-fixed border-separate border-spacing-0"
     >
       <TableHeader className="sticky top-0 z-10 bg-card">
         <TableRow className="hover:bg-transparent">
