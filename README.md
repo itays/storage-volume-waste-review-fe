@@ -72,6 +72,8 @@ bun run test:e2e:ui               # Playwright UI mode
 
 Reports go to `playwright-report/`; traces and screenshots of failures go to `test-results/`.
 
+The tests share the server's in-memory store, so they run serially and each one reviews a different volume. They expect fresh fixture data. If a preview server from an earlier run is still listening on port 4173, Playwright reuses it, so stop it first.
+
 ## CI
 
 `.github/workflows/ci.yml` runs Biome, typecheck, unit tests, the production build, a check that the build left no generated-file changes, then the Chromium smoke suite. Failure diagnostics are uploaded as the `playwright-diagnostics` artifact.
