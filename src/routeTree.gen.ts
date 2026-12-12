@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as ApiVolumesRouteImport } from "./routes/api/volumes"
+import { Route as ApiVolumesVolumeIdReviewRouteImport } from "./routes/api/volumes.$volumeId.review"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
   path: "/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVolumesRoute = ApiVolumesRouteImport.update({
+  id: "/api/volumes",
+  path: "/api/volumes",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVolumesVolumeIdReviewRoute =
+  ApiVolumesVolumeIdReviewRouteImport.update({
+    id: "/$volumeId/review",
+    path: "/$volumeId/review",
+    getParentRoute: () => ApiVolumesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/api/volumes": typeof ApiVolumesRouteWithChildren
+  "/api/volumes/$volumeId/review": typeof ApiVolumesVolumeIdReviewRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/api/volumes": typeof ApiVolumesRouteWithChildren
+  "/api/volumes/$volumeId/review": typeof ApiVolumesVolumeIdReviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
+  "/api/volumes": typeof ApiVolumesRouteWithChildren
+  "/api/volumes/$volumeId/review": typeof ApiVolumesVolumeIdReviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: "/"
+  fullPaths: "/" | "/api/volumes" | "/api/volumes/$volumeId/review"
   fileRoutesByTo: FileRoutesByTo
-  to: "/"
-  id: "__root__" | "/"
+  to: "/" | "/api/volumes" | "/api/volumes/$volumeId/review"
+  id: "__root__" | "/" | "/api/volumes" | "/api/volumes/$volumeId/review"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiVolumesRoute: typeof ApiVolumesRouteWithChildren
 }
 
 declare module "@tanstack/react-router" {
@@ -48,11 +68,38 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/api/volumes": {
+      id: "/api/volumes"
+      path: "/api/volumes"
+      fullPath: "/api/volumes"
+      preLoaderRoute: typeof ApiVolumesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/api/volumes/$volumeId/review": {
+      id: "/api/volumes/$volumeId/review"
+      path: "/$volumeId/review"
+      fullPath: "/api/volumes/$volumeId/review"
+      preLoaderRoute: typeof ApiVolumesVolumeIdReviewRouteImport
+      parentRoute: typeof ApiVolumesRoute
+    }
   }
 }
 
+interface ApiVolumesRouteChildren {
+  ApiVolumesVolumeIdReviewRoute: typeof ApiVolumesVolumeIdReviewRoute
+}
+
+const ApiVolumesRouteChildren: ApiVolumesRouteChildren = {
+  ApiVolumesVolumeIdReviewRoute: ApiVolumesVolumeIdReviewRoute,
+}
+
+const ApiVolumesRouteWithChildren = ApiVolumesRoute._addFileChildren(
+  ApiVolumesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiVolumesRoute: ApiVolumesRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,108 @@
+import { z } from "zod"
+import {
+  type ApiErrorCode,
+  REVIEW_NOTE_MAX_LENGTH,
+  TIERS,
+  type TierFilter,
+  type Volume,
+  type VolumeList,
+} from "@/lib/volumes"
+import fixtures from "../../docs/volumes.json"
+
+const volumeSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  region: z.string(),
+  tier: z.enum(TIERS),
+  findingSummary: z.string(),
+  owner: z.string().nullable(),
+  lastAttached: z.iso.datetime().nullable(),
+  volumeType: z.string(),
+  sizeGiB: z.number(),
+  state: z.string(),
+  monthlyCostUsd: z.number(),
+  estimatedMonthlySavingsUsd: z.number(),
+  evidence: z.array(z.object({ title: z.string(), detail: z.string() })),
+  reviewed: z.boolean(),
+  reviewNote: z.string().nullable(),
+}) satisfies z.ZodType<Volume>
+
+const reviewBodySchema = z.object(
+  {
+    note: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined
+            ? "Enter a review note."
+            : "The review note must be text.",
+      })
+      .trim()
+      .min(1, "Enter a review note.")
+      .max(
+        REVIEW_NOTE_MAX_LENGTH,
+        `Review notes can be at most ${REVIEW_NOTE_MAX_LENGTH} characters.`
+      ),
+  },
+  { error: "Send the review as a JSON object with a note." }
+)
+
+export type ReviewErrorCode = Extract<
+  ApiErrorCode,
+  "invalid_note" | "volume_not_found" | "already_reviewed"
+>
+
+export type ReviewResult =
+  | { ok: true; volume: Volume }
+  | { ok: false; code: ReviewErrorCode; message: string }
+
+export type VolumeStore = ReturnType<typeof createVolumeStore>
+
+export function createVolumeStore(seed: unknown = fixtures) {
+  const volumes = z.array(volumeSchema).parse(seed)
+
+  function listVolumes(tier: TierFilter): VolumeList {
+    return structuredClone({
+      volumes:
+        tier === "All"
+          ? volumes
+          : volumes.filter((volume) => volume.tier === tier),
+      totals: {
+        volumes: volumes.length,
+        needingReview: volumes.filter((volume) => !volume.reviewed).length,
+      },
+    })
+  }
+
+  function reviewVolume(id: string, body: unknown): ReviewResult {
+    const volume = volumes.find((candidate) => candidate.id === id)
+    if (!volume) {
+      return {
+        ok: false,
+        code: "volume_not_found",
+        message: `No volume with ID ${id} exists.`,
+      }
+    }
+    if (volume.reviewed) {
+      return {
+        ok: false,
+        code: "already_reviewed",
+        message: "This volume has already been reviewed.",
+      }
+    }
+    const parsed = reviewBodySchema.safeParse(body)
+    if (!parsed.success) {
+      return {
+        ok: false,
+        code: "invalid_note",
+        message: parsed.error.issues[0].message,
+      }
+    }
+    volume.reviewed = true
+    volume.reviewNote = parsed.data.note
+    return { ok: true, volume: structuredClone(volume) }
+  }
+
+  return { listVolumes, reviewVolume }
+}
+
+export const volumeStore = createVolumeStore()

@@ -1,24 +1,51 @@
-# TanStack Start + shadcn/ui
+# Storage volume waste review
 
-This is a template for a new TanStack Start project with React, TypeScript, and shadcn/ui.
+A one-screen review page for a cloud cost analyst. The analyst filters storage volumes by savings tier, inspects the waste evidence for a volume, and records a one-time review note. A review records human attention only. It keeps the finding, savings tier and evidence, and changes nothing in AWS.
 
-## Adding components
+Built with TanStack Start, TanStack Query, TanStack Table and shadcn/ui on Base UI.
 
-To add components to your app, run the following command:
+## Run it
 
 ```bash
-npx shadcn@latest add button
+bun install
+bun run dev          # http://localhost:3000
 ```
 
-This will place the ui components in the `components` directory.
+Reviews live in server memory. They survive a browser refresh and reset when the server restarts.
 
-## Using components
+## API
 
-To use the components in your app, import them as follows:
+All reads, filtering, totals, validation and writes run on the server (`src/server/volume-store.ts`, served by the route handlers in `src/routes/api/`).
 
-```tsx
-import { Button } from "@/components/ui/button"
+| Request                                                          | Success                                                                                                            | Errors                                                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `GET /api/volumes?tier=All\|Major\|Significant\|Moderate\|Minor` | `200` with `{ volumes, totals }`. `totals` counts every volume, whatever the filter. A missing `tier` means `All`. | `400 invalid_tier`                                                                     |
+| `POST /api/volumes/:volumeId/review` with `{ "note": string }`   | `200` with the updated volume                                                                                      | `400 invalid_json`, `422 invalid_note`, `404 volume_not_found`, `409 already_reviewed` |
+
+The server trims the note and accepts 1 to 500 characters. Every error body has the shape `{ "error": { "code", "message" } }`.
+
+```bash
+curl -s "localhost:3000/api/volumes?tier=Major"
+curl -s -X POST localhost:3000/api/volumes/vol-001/review \
+  -H "content-type: application/json" -d '{"note":"   "}'
 ```
+
+## Demo scenarios
+
+Set `DEMO_SCENARIO` when you start the server to show a request state:
+
+| Value        | Effect                                                  |
+| ------------ | ------------------------------------------------------- |
+| `empty`      | The server serves an empty dataset.                     |
+| `load-error` | `GET /api/volumes` returns `500`.                       |
+| `save-error` | `POST /api/volumes/:volumeId/review` returns `500`.     |
+| `slow`       | Both routes wait about 1.5 seconds before they respond. |
+
+```bash
+DEMO_SCENARIO=slow bun run dev
+```
+
+When the variable is unset, the app behaves normally.
 
 ## Testing
 
