@@ -65,6 +65,11 @@ function WasteReviewPage() {
   const navigate = Route.useNavigate()
   const query = useQuery(volumesQueryOptions(tier))
   const [drawer, setDrawer] = useState<DrawerState>()
+  const [drawerTier, setDrawerTier] = useState(tier)
+  if (drawerTier !== tier) {
+    setDrawerTier(tier)
+    setDrawer(undefined)
+  }
   const openerRef = useRef<HTMLElement | null>(null)
 
   const openVolume = useCallback<OpenVolume>((volume, opener) => {

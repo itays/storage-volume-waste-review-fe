@@ -171,3 +171,29 @@ test("switching tiers never leaves the previous tier's rows actionable", async (
     page.getByRole("button", { name: "legacy-app-root", exact: true })
   ).toHaveCount(0)
 })
+
+test("history navigation never reopens a drawer the user did not reopen", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
+  await page.getByRole("combobox", { name: "Savings tier" }).click()
+  await page.getByRole("option", { name: "Minor" }).click()
+  await expect(page.getByText("2 volumes", { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
+
+  await page
+    .getByRole("button", { name: "ml-training-cache", exact: true })
+    .click()
+  const drawer = page.getByRole("dialog", { name: "ml-training-cache" })
+  await expect(drawer).toBeVisible()
+
+  await page.goForward()
+  await expect(page.getByText("2 volumes", { exact: true })).toBeVisible()
+  await expect(drawer).toBeHidden()
+
+  await page.goBack()
+  await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
+  await expect(page.getByRole("dialog")).toBeHidden()
+})
