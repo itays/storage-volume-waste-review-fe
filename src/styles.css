@@ -16,6 +16,14 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-tier-major: var(--tier-major);
+  --color-tier-major-foreground: var(--tier-major-foreground);
+  --color-tier-significant: var(--tier-significant);
+  --color-tier-significant-foreground: var(--tier-significant-foreground);
+  --color-tier-moderate: var(--tier-moderate);
+  --color-tier-moderate-foreground: var(--tier-moderate-foreground);
+  --color-tier-minor: var(--tier-minor);
+  --color-tier-minor-foreground: var(--tier-minor-foreground);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -81,6 +89,14 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
+  --tier-major: oklch(0.945 0.025 12);
+  --tier-major-foreground: oklch(0.47 0.17 15);
+  --tier-significant: oklch(0.955 0.03 65);
+  --tier-significant-foreground: oklch(0.48 0.12 50);
+  --tier-moderate: oklch(0.96 0.05 100);
+  --tier-moderate-foreground: oklch(0.46 0.09 85);
+  --tier-minor: oklch(0.955 0.03 180);
+  --tier-minor-foreground: oklch(0.46 0.08 185);
 }
 
 .dark {
@@ -115,6 +131,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.552 0.016 285.938);
+  --tier-major: oklch(0.31 0.06 12);
+  --tier-major-foreground: oklch(0.83 0.08 12);
+  --tier-significant: oklch(0.31 0.05 55);
+  --tier-significant-foreground: oklch(0.85 0.1 60);
+  --tier-moderate: oklch(0.31 0.04 95);
+  --tier-moderate-foreground: oklch(0.88 0.1 95);
+  --tier-minor: oklch(0.31 0.04 175);
+  --tier-minor-foreground: oklch(0.84 0.09 175);
 }
 
 @layer base {

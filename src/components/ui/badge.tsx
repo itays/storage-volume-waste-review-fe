@@ -18,6 +18,10 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        major: "bg-tier-major text-tier-major-foreground",
+        significant: "bg-tier-significant text-tier-significant-foreground",
+        moderate: "bg-tier-moderate text-tier-moderate-foreground",
+        minor: "bg-tier-minor text-tier-minor-foreground",
       },
     },
     defaultVariants: {
