@@ -150,7 +150,6 @@ function WasteReviewPage() {
           ) : (
             <VolumeTable
               volumes={query.data?.volumes}
-              busy={query.isPlaceholderData}
               onOpenVolume={openVolume}
             />
           )}

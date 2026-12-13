@@ -142,3 +142,32 @@ test("a failed save keeps the note and allows a retry", async ({ page }) => {
     volumeRow(page, "orders-db-data").getByText("Reviewed")
   ).toBeVisible()
 })
+
+test("switching tiers never leaves the previous tier's rows actionable", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
+
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route("**/api/volumes?tier=Major", async (route) => {
+    await released
+    await route.continue()
+  })
+
+  await page.getByRole("combobox", { name: "Savings tier" }).click()
+  await page.getByRole("option", { name: "Major" }).click()
+  await expect(
+    page.getByRole("button", { name: "legacy-app-root", exact: true })
+  ).toHaveCount(0)
+  await expect(page.getByText("12 volumes", { exact: true })).toHaveCount(0)
+
+  release()
+  await expect(page.getByText("3 volumes", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "legacy-app-root", exact: true })
+  ).toHaveCount(0)
+})

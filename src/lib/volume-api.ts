@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query"
+import { queryOptions } from "@tanstack/react-query"
 import type {
   ApiError,
   ApiErrorCode,
@@ -53,7 +53,6 @@ export function volumesQueryOptions(tier: TierFilter) {
     queryKey: [...volumesQueryKey, tier],
     queryFn: () =>
       request<VolumeList>(`/api/volumes?tier=${encodeURIComponent(tier)}`),
-    placeholderData: keepPreviousData,
     retry: 1,
   })
 }

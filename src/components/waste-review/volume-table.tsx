@@ -124,11 +124,9 @@ const CELL_CLASS = "px-3 py-3 align-middle whitespace-normal"
 
 export function VolumeTable({
   volumes,
-  busy,
   onOpenVolume,
 }: {
   volumes: Volume[] | undefined
-  busy: boolean
   onOpenVolume: OpenVolume
 }) {
   const table = useTable({
@@ -143,7 +141,7 @@ export function VolumeTable({
   return (
     <Table
       aria-label="Storage volumes"
-      aria-busy={busy || !volumes}
+      aria-busy={!volumes}
       containerClassName="@container min-h-0 flex-1 overflow-auto border-t"
       className="min-w-4xl table-fixed border-separate border-spacing-0"
     >
