@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  type UseMutationResult,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { cn } from "cn"
 import { CircleAlertIcon } from "lucide-react"
 import { type RefObject, useId, useRef, useState } from "react"
@@ -64,31 +68,8 @@ export function VolumeDrawer({
 
 function VolumeDetails({ volume }: { volume: Volume }) {
   const [justSaved, setJustSaved] = useState(false)
-
-  const details = (
-    <>
-      <VolumeFacts volume={volume} />
-      <section
-        aria-labelledby="evidence-heading"
-        className="flex flex-col gap-3"
-      >
-        <h3 id="evidence-heading" className="font-medium">
-          Evidence
-        </h3>
-        <ul className="flex flex-col gap-3">
-          {volume.evidence.map((item) => (
-            <li
-              key={item.title}
-              className="flex flex-col gap-1 rounded-lg border p-3"
-            >
-              <span className="font-medium">{item.title}</span>
-              <span className="text-muted-foreground">{item.detail}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
-  )
+  const review = useSaveReview(volume.id, () => setJustSaved(true))
+  const reviewFormId = useId()
 
   return (
     <>
@@ -99,9 +80,28 @@ function VolumeDetails({ volume }: { volume: Volume }) {
         </SheetTitle>
         <SheetDescription>{volume.findingSummary}</SheetDescription>
       </SheetHeader>
-      {volume.reviewed ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
-          {details}
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <VolumeFacts volume={volume} />
+        <section
+          aria-labelledby="evidence-heading"
+          className="flex flex-col gap-3"
+        >
+          <h3 id="evidence-heading" className="font-medium">
+            Evidence
+          </h3>
+          <ul className="flex flex-col gap-3">
+            {volume.evidence.map((item) => (
+              <li
+                key={item.title}
+                className="flex flex-col gap-1 rounded-lg border p-3"
+              >
+                <span className="font-medium">{item.title}</span>
+                <span className="text-muted-foreground">{item.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {volume.reviewed ? (
           <section
             ref={justSaved ? focusOnMount : undefined}
             tabIndex={-1}
@@ -128,11 +128,12 @@ function VolumeDetails({ volume }: { volume: Volume }) {
               </figure>
             )}
           </section>
-        </div>
-      ) : (
-        <ReviewForm volume={volume} onSaved={() => setJustSaved(true)}>
-          {details}
-        </ReviewForm>
+        ) : (
+          <ReviewForm id={reviewFormId} review={review} />
+        )}
+      </div>
+      {!volume.reviewed && (
+        <ReviewFooter formId={reviewFormId} review={review} />
       )}
     </>
   )
@@ -194,24 +195,12 @@ function Muted({ children }: { children: React.ReactNode }) {
   return <span className="text-muted-foreground">{children}</span>
 }
 
-function ReviewForm({
-  volume,
-  onSaved,
-  children,
-}: {
-  volume: Volume
-  onSaved: () => void
-  children: React.ReactNode
-}) {
-  const queryClient = useQueryClient()
-  const [note, setNote] = useState("")
-  const noteRef = useRef<HTMLTextAreaElement>(null)
-  const noteId = useId()
-  const countId = useId()
-  const errorId = useId()
+type ReviewMutation = UseMutationResult<Volume, Error, string>
 
-  const mutation = useMutation({
-    mutationFn: (submitted: string) => saveReview(volume.id, submitted),
+function useSaveReview(volumeId: string, onSaved: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (note: string) => saveReview(volumeId, note),
     onSuccess: (reviewed) => {
       onSaved()
       queryClient.setQueriesData<VolumeList>(
@@ -221,100 +210,127 @@ function ReviewForm({
       void queryClient.invalidateQueries({ queryKey: volumesQueryKey })
     },
     onError: (error) => {
-      if (!(error instanceof ApiRequestError)) return
-      if (error.code === "invalid_note") noteRef.current?.focus()
-      if (error.code === "already_reviewed") {
+      if (
+        error instanceof ApiRequestError &&
+        error.code === "already_reviewed"
+      ) {
         void queryClient.invalidateQueries({ queryKey: volumesQueryKey })
       }
     },
   })
+}
 
-  const error =
-    mutation.error instanceof ApiRequestError ? mutation.error : undefined
-  const noteError = error?.code === "invalid_note" ? error.message : undefined
-  const saveError =
-    mutation.error && !noteError
-      ? (error?.message ?? "The review could not be saved. Try again.")
-      : undefined
+function invalidNoteMessage(error: Error | null) {
+  return error instanceof ApiRequestError && error.code === "invalid_note"
+    ? error.message
+    : undefined
+}
+
+function ReviewForm({ id, review }: { id: string; review: ReviewMutation }) {
+  const [note, setNote] = useState("")
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const noteId = useId()
+  const countId = useId()
+  const errorId = useId()
+
+  const noteError = invalidNoteMessage(review.error)
   const overLimit = note.length > REVIEW_NOTE_MAX_LENGTH
 
   return (
-    <form
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!mutation.isPending) mutation.mutate(note)
-      }}
-    >
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
-        {children}
-        <section
-          aria-labelledby="review-heading"
-          className="flex flex-col gap-3"
-        >
-          <h3 id="review-heading" className="font-medium">
-            Review
-          </h3>
-          <ReviewStatus reviewed={false} />
-          <Field data-invalid={Boolean(noteError)}>
-            <FieldLabel htmlFor={noteId}>Review note</FieldLabel>
-            <Textarea
-              ref={noteRef}
-              id={noteId}
-              rows={4}
-              value={note}
-              aria-invalid={Boolean(noteError)}
-              aria-describedby={noteError ? `${errorId} ${countId}` : countId}
-              placeholder="What did you check, and who did you talk to?"
-              onChange={(event) => {
-                setNote(event.target.value)
-                if (noteError) mutation.reset()
-              }}
-            />
-            <div className="flex items-start justify-between gap-3">
-              <FieldError id={errorId} ref={scrollIntoViewOnMount}>
-                {noteError}
-              </FieldError>
-              <FieldDescription
-                id={countId}
-                className={cn(
-                  "ml-auto shrink-0 tabular-nums",
-                  overLimit && "text-destructive"
-                )}
-              >
-                {note.length} / {REVIEW_NOTE_MAX_LENGTH} characters
-              </FieldDescription>
-            </div>
-          </Field>
-        </section>
-      </div>
-      <SheetFooter className="border-t">
-        {saveError && (
-          <Alert variant="destructive">
-            <CircleAlertIcon />
-            <AlertTitle>Review not saved</AlertTitle>
-            <AlertDescription>
-              {saveError} Your note is still here.
-            </AlertDescription>
-          </Alert>
+    <section aria-labelledby="review-heading" className="flex flex-col gap-3">
+      <h3 id="review-heading" className="font-medium">
+        Review
+      </h3>
+      <ReviewStatus reviewed={false} />
+      <form
+        id={id}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (review.isPending) return
+          review.mutate(note, {
+            onError: (error) => {
+              if (invalidNoteMessage(error)) noteRef.current?.focus()
+            },
+          })
+        }}
+      >
+        <Field data-invalid={Boolean(noteError)}>
+          <FieldLabel htmlFor={noteId}>Review note</FieldLabel>
+          <Textarea
+            ref={noteRef}
+            id={noteId}
+            rows={4}
+            value={note}
+            aria-invalid={Boolean(noteError)}
+            aria-describedby={noteError ? `${errorId} ${countId}` : countId}
+            placeholder="What did you check, and who did you talk to?"
+            onChange={(event) => {
+              setNote(event.target.value)
+              if (noteError) review.reset()
+            }}
+          />
+          <div className="flex items-start justify-between gap-3">
+            <FieldError id={errorId} ref={scrollIntoViewOnMount}>
+              {noteError}
+            </FieldError>
+            <FieldDescription
+              id={countId}
+              className={cn(
+                "ml-auto shrink-0 tabular-nums",
+                overLimit && "text-destructive"
+              )}
+            >
+              {note.length} / {REVIEW_NOTE_MAX_LENGTH} characters
+            </FieldDescription>
+          </div>
+        </Field>
+      </form>
+    </section>
+  )
+}
+
+function ReviewFooter({
+  formId,
+  review,
+}: {
+  formId: string
+  review: ReviewMutation
+}) {
+  const error =
+    review.error instanceof ApiRequestError ? review.error : undefined
+  const saveError =
+    review.error && !invalidNoteMessage(review.error)
+      ? (error?.message ?? "The review could not be saved. Try again.")
+      : undefined
+
+  return (
+    <SheetFooter className="border-t">
+      {saveError && (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertTitle>Review not saved</AlertTitle>
+          <AlertDescription>
+            {saveError} Your note is still here.
+          </AlertDescription>
+        </Alert>
+      )}
+      <Button
+        type="submit"
+        form={formId}
+        size="lg"
+        className="h-11"
+        disabled={review.isPending}
+      >
+        {review.isPending ? (
+          <>
+            <Spinner aria-hidden="true" />
+            Saving review…
+          </>
+        ) : (
+          "Save review"
         )}
-        <Button
-          type="submit"
-          size="lg"
-          className="h-11"
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? (
-            <>
-              <Spinner aria-hidden="true" />
-              Saving review…
-            </>
-          ) : (
-            "Save review"
-          )}
-        </Button>
-      </SheetFooter>
-    </form>
+      </Button>
+    </SheetFooter>
   )
 }
