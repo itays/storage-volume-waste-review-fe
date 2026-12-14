@@ -73,22 +73,24 @@ To prove new behavior, add a journey: a new `test(...)` in the matching file, or
 
 ### Stable handles
 
-| What                                | Handle                                                                                                                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Global counts                       | text `/\d+ volumes? · \d+ needs? review/`                                                                                                                                             |
-| Result count for the current filter | exact text `N volumes` / `1 volume` (an `aria-live` paragraph)                                                                                                                        |
-| Tier filter                         | `combobox` named `Savings tier`, then `option` `All tiers` / `Major` / `Significant` / `Moderate` / `Minor`                                                                           |
-| Table                               | `table` named `Storage volumes`; `aria-busy="true"` while loading                                                                                                                     |
-| Open a volume                       | `button` named exactly the volume name, or `button` `View details for <name>` (`View details for Unnamed volume vol-003` for an unnamed volume)                                       |
-| Drawer                              | `dialog` named the volume name (`Unnamed volume` when the name is null)                                                                                                               |
-| Note field / save                   | label `Review note`; `button` `Save review` (`Saving review…` while pending)                                                                                                          |
-| Drawer close                        | `button` `Close`, or the Escape key                                                                                                                                                   |
-| Save outcome                        | text `Review saved.` ; alert `Review not saved` ; field error `Enter a review note.`                                                                                                  |
-| Planned action                      | `region` `Planned action`; `radio` `Keep` / `Resize` / `Migrate to gp3` / `Delete`; `button` `Save plan` / `Clear plan`; text `Plan: <action>` or `No plan recorded` (drawer and row) |
-| Delete confirmation                 | `alertdialog` `Record Delete as the plan?` with `Record Delete plan` and `Cancel`; outcome text `Plan saved.` / `Plan cleared.`; alert `Plan not saved`                               |
-| Load failure                        | alert containing `Volumes couldn't be loaded`, with a `Retry` button                                                                                                                  |
-| Empty data                          | text `No volumes to review`; empty tier: `No <Tier> volumes`                                                                                                                          |
-| URL state                           | `?tier=<Tier>`; `All` removes the param                                                                                                                                               |
+| What                                | Handle                                                                                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Global counts                       | text `/\d+ volumes? · \d+ needs? review/`                                                                                                       |
+| Result count for the current filter | exact text `N volumes` / `1 volume` (an `aria-live` paragraph)                                                                                  |
+| Tier filter                         | `combobox` named `Savings tier`, then `option` `All tiers` / `Major` / `Significant` / `Moderate` / `Minor`                                     |
+| Table                               | `table` named `Storage volumes`; `aria-busy="true"` while loading                                                                               |
+| Open a volume                       | `button` named exactly the volume name, or `button` `View details for <name>` (`View details for Unnamed volume vol-003` for an unnamed volume) |
+| Drawer                              | `dialog` named the volume name (`Unnamed volume` when the name is null)                                                                         |
+| Note field / save                   | label `Review note`; `button` `Save review` (`Saving review…` while pending)                                                                    |
+| Drawer close                        | `button` `Close`, or the Escape key                                                                                                             |
+| Save outcome                        | text `Review saved.` ; alert `Review not saved` ; field error `Enter a review note.`                                                            |
+| Planned action                      | `region` `Planned action`; text `Plan: <action>` or `No plan recorded`, in the drawer and the row                                               |
+| Plan choice / save                  | `radio` `Keep` / `Resize` / `Migrate to gp3` / `Delete`; `button` `Save plan` (`Saving plan…`) / `Clear plan`                                   |
+| Delete confirmation                 | `alertdialog` `Record Delete as the plan?`; `button` `Record Delete plan` / `Cancel`                                                            |
+| Plan outcome                        | text `Plan saved.` / `Plan cleared.` ; alert `Plan not saved` ; error `Choose a planned action.`                                                |
+| Load failure                        | alert containing `Volumes couldn't be loaded`, with a `Retry` button                                                                            |
+| Empty data                          | text `No volumes to review`; empty tier: `No <Tier> volumes`                                                                                    |
+| URL state                           | `?tier=<Tier>`; `All` removes the param                                                                                                         |
 
 ### API
 
