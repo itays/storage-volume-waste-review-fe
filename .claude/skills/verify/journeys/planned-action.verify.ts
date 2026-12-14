@@ -8,6 +8,7 @@ import {
   globalCounts,
   openApp,
   serverList,
+  settleAnimations,
   snap,
   test,
   volumeRow,
@@ -28,12 +29,6 @@ function find(volumes: Volume[], id: string) {
   const volume = volumes.find((candidate) => candidate.id === id)
   if (!volume) throw new Error(`${id} missing from the server list`)
   return volume
-}
-
-async function settleAnimations(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished))
-  )
 }
 
 function radio(page: Page, sheetName: string, action: string) {

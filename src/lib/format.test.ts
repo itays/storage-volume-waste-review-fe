@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { displayName, formatGiB, formatUsd, formatUtcDate } from "@/lib/format"
+import {
+  displayName,
+  formatGiB,
+  formatUsd,
+  formatUtcDate,
+  identifyingName,
+} from "@/lib/format"
 
 describe("formatUtcDate", () => {
   it("formats the UTC calendar day", () => {
@@ -37,5 +43,16 @@ describe("displayName", () => {
   it("falls back for a missing name", () => {
     expect(displayName({ name: null })).toBe("Unnamed volume")
     expect(displayName({ name: "logs-archive" })).toBe("logs-archive")
+  })
+})
+
+describe("identifyingName", () => {
+  it("adds the ID when the name is missing", () => {
+    expect(identifyingName({ id: "vol-003", name: null })).toBe(
+      "Unnamed volume vol-003"
+    )
+    expect(identifyingName({ id: "vol-008", name: "logs-archive" })).toBe(
+      "logs-archive"
+    )
   })
 })

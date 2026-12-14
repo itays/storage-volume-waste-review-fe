@@ -27,7 +27,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { PlanSection } from "@/components/waste-review/plan-section"
 import { ReviewStatus } from "@/components/waste-review/review-status"
 import { TierBadge } from "@/components/waste-review/tier-badge"
-import { displayName, formatGiB, formatUsd, formatUtcDate } from "@/lib/format"
+import {
+  EvidenceList,
+  LastAttachedValue,
+  Muted,
+  OwnerValue,
+  SavedNote,
+} from "@/components/waste-review/volume-fields"
+import { displayName, formatGiB, formatUsd } from "@/lib/format"
 import {
   ApiRequestError,
   saveReview,
@@ -35,7 +42,6 @@ import {
   withUpdatedVolume,
 } from "@/lib/volume-api"
 import {
-  type EvidenceChange,
   REVIEW_NOTE_MAX_LENGTH,
   type Volume,
   type VolumeList,
@@ -101,16 +107,7 @@ function VolumeDetails({ volume }: { volume: Volume }) {
                 Review saved. The savings tier and evidence are unchanged.
               </p>
             )}
-            {volume.reviewNote && (
-              <figure className="flex flex-col gap-1 rounded-lg bg-muted p-3">
-                <figcaption className="text-xs text-muted-foreground">
-                  Saved note
-                </figcaption>
-                <blockquote className="wrap-break-word whitespace-pre-wrap">
-                  {volume.reviewNote}
-                </blockquote>
-              </figure>
-            )}
+            {volume.reviewNote && <SavedNote note={volume.reviewNote} />}
           </section>
         ) : (
           <ReviewForm id={reviewFormId} review={review} />
@@ -136,13 +133,11 @@ function VolumeFacts({ volume }: { volume: Volume }) {
   return (
     <dl className="grid grid-cols-5 gap-x-4 gap-y-2">
       <Fact label="Region">{volume.region}</Fact>
-      <Fact label="Owner">{volume.owner ?? <Muted>Unknown owner</Muted>}</Fact>
+      <Fact label="Owner">
+        <OwnerValue owner={volume.owner} />
+      </Fact>
       <Fact label="Last attached">
-        {volume.lastAttached ? (
-          formatUtcDate(volume.lastAttached)
-        ) : (
-          <Muted>Not available</Muted>
-        )}
+        <LastAttachedValue lastAttached={volume.lastAttached} />
       </Fact>
       <Fact label="Volume ID">
         <span className="font-mono">{volume.id}</span>
@@ -161,20 +156,7 @@ function VolumeFacts({ volume }: { volume: Volume }) {
   )
 }
 
-const CHANGE_MARKER = {
-  added: "New since review",
-  changed: "Changed since review",
-  removed: "No longer reported",
-} as const satisfies Record<EvidenceChange["kind"], string>
-
 function EvidenceSection({ volume }: { volume: Volume }) {
-  const changes = new Map(
-    volume.evidenceChanges.map((change) => [change.title, change])
-  )
-  const removed = volume.evidenceChanges.filter(
-    (change) => change.kind === "removed"
-  )
-
   return (
     <section aria-labelledby="evidence-heading" className="flex flex-col gap-3">
       <h3 id="evidence-heading" className="font-medium">
@@ -190,58 +172,8 @@ function EvidenceSection({ volume }: { volume: Volume }) {
           </AlertDescription>
         </Alert>
       )}
-      <ul className="flex flex-col gap-3">
-        {volume.evidence.map((item) => {
-          const change = changes.get(item.title)
-          return (
-            <EvidenceItem
-              key={item.title}
-              title={item.title}
-              marker={change && CHANGE_MARKER[change.kind]}
-              detail={item.detail}
-              detailAtReview={
-                change?.kind === "changed" ? change.detailAtReview : undefined
-              }
-            />
-          )
-        })}
-        {removed.map((change) => (
-          <EvidenceItem
-            key={`removed-${change.title}`}
-            title={change.title}
-            marker={CHANGE_MARKER.removed}
-            detailAtReview={change.detailAtReview}
-          />
-        ))}
-      </ul>
+      <EvidenceList volume={volume} />
     </section>
-  )
-}
-
-function EvidenceItem({
-  title,
-  marker,
-  detail,
-  detailAtReview,
-}: {
-  title: string
-  marker?: string
-  detail?: string
-  detailAtReview?: string
-}) {
-  return (
-    <li className="flex flex-col gap-1 rounded-lg border p-3">
-      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="font-medium">{title}</span>
-        {marker && <span className="text-xs font-medium">{marker}</span>}
-      </span>
-      {detail && <span className="text-muted-foreground">{detail}</span>}
-      {detailAtReview && (
-        <span className="text-xs text-muted-foreground">
-          At review: {detailAtReview}
-        </span>
-      )}
-    </li>
   )
 }
 
@@ -258,10 +190,6 @@ function Fact({
       <dd className="col-span-3 wrap-break-word">{children}</dd>
     </div>
   )
-}
-
-function Muted({ children }: { children: React.ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>
 }
 
 type ReviewMutation = UseMutationResult<Volume, Error, string>

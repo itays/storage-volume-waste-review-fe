@@ -6,6 +6,7 @@ import {
 import { cn } from "cn"
 import { PanelRightOpenIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -21,6 +22,8 @@ import {
   ReviewStatus,
 } from "@/components/waste-review/review-status"
 import { TierBadge } from "@/components/waste-review/tier-badge"
+import type { CompareSelection } from "@/lib/compare-selection"
+import { identifyingName } from "@/lib/format"
 import type { Volume } from "@/lib/volumes"
 
 const NO_VOLUMES: Volume[] = []
@@ -32,15 +35,38 @@ export type OpenVolume = (volume: Volume, opener: HTMLElement) => void
 
 const features = tableFeatures({
   columnMeta: {} as { className: string },
-  tableMeta: {} as { openVolume: OpenVolume },
+  tableMeta: {} as {
+    openVolume: OpenVolume
+    compared: CompareSelection
+    toggleCompared: (id: string) => void
+  },
 })
 
 const helper = createColumnHelper<typeof features, Volume>()
 
 const columns = helper.columns([
+  helper.display({
+    id: "compare",
+    header: () => <span className="sr-only">Compare</span>,
+    meta: { className: "w-[5%]" },
+    cell: ({ row, table }) => {
+      const volume = row.original
+      const meta = table.options.meta
+      const compared = meta?.compared ?? []
+      const checked = compared.some((id) => id === volume.id)
+      return (
+        <Checkbox
+          aria-label={`Select ${identifyingName(volume)} to compare`}
+          checked={checked}
+          disabled={!checked && compared.length === 2}
+          onCheckedChange={() => meta?.toggleCompared(volume.id)}
+        />
+      )
+    },
+  }),
   helper.accessor("name", {
     header: "Volume",
-    meta: { className: "w-[27%]" },
+    meta: { className: "w-[26%]" },
     cell: ({ row, table }) => {
       const volume = row.original
       return (
@@ -77,7 +103,7 @@ const columns = helper.columns([
   }),
   helper.accessor("region", {
     header: "Region",
-    meta: { className: "w-[13%]" },
+    meta: { className: "w-[12%]" },
     cell: ({ getValue }) => <span className={FIT_TEXT}>{getValue()}</span>,
   }),
   helper.accessor("tier", {
@@ -87,7 +113,7 @@ const columns = helper.columns([
   }),
   helper.accessor("findingSummary", {
     header: "Finding",
-    meta: { className: "w-[25%]" },
+    meta: { className: "w-[23%]" },
     cell: ({ getValue }) => <span className={FIT_TEXT}>{getValue()}</span>,
   }),
   helper.accessor("reviewed", {
@@ -110,14 +136,14 @@ const columns = helper.columns([
   helper.display({
     id: "details",
     header: () => <span className="sr-only">Details</span>,
-    meta: { className: "w-[8%] text-right" },
+    meta: { className: "w-[7%] text-right" },
     cell: ({ row, table }) => {
       const volume = row.original
       return (
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`View details for ${volume.name ?? `Unnamed volume ${volume.id}`}`}
+          aria-label={`View details for ${identifyingName(volume)}`}
           onClick={(event) =>
             table.options.meta?.openVolume(volume, event.currentTarget)
           }
@@ -141,16 +167,24 @@ const CELL_CLASS = "px-3 py-3 align-middle whitespace-normal"
 export function VolumeTable({
   volumes,
   onOpenVolume,
+  compared,
+  onToggleCompared,
 }: {
   volumes: Volume[] | undefined
   onOpenVolume: OpenVolume
+  compared: CompareSelection
+  onToggleCompared: (id: string) => void
 }) {
   const table = useTable({
     features,
     columns,
     data: volumes ?? NO_VOLUMES,
     getRowId: (volume) => volume.id,
-    meta: { openVolume: onOpenVolume },
+    meta: {
+      openVolume: onOpenVolume,
+      compared,
+      toggleCompared: onToggleCompared,
+    },
   })
   const headers = table.getHeaderGroups()[0].headers
 

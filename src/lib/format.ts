@@ -41,6 +41,10 @@ export function displayName(volume: Pick<Volume, "name">): string {
   return volume.name ?? "Unnamed volume"
 }
 
+export function identifyingName(volume: Pick<Volume, "id" | "name">): string {
+  return volume.name ?? `Unnamed volume ${volume.id}`
+}
+
 export function pluralize(count: number, singular: string, plural: string) {
   return count === 1 ? singular : plural
 }
