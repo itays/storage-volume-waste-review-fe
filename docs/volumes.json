@@ -153,7 +153,8 @@
       }
     ],
     "reviewed": true,
-    "reviewNote": "Confirmed with the finance platform team; they will reduce IOPS after quarter close."
+    "reviewNote": "Confirmed with the finance platform team; they will reduce IOPS after quarter close.",
+    "plannedAction": "Resize"
   },
   {
     "id": "vol-007",

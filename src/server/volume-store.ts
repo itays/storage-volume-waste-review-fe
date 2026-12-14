@@ -1,6 +1,8 @@
 import { z } from "zod"
 import {
   type ApiErrorCode,
+  PLANNED_ACTIONS,
+  plannedActionSchema,
   REVIEW_NOTE_MAX_LENGTH,
   TIERS,
   type TierFilter,
@@ -25,6 +27,7 @@ const volumeSchema = z.object({
   evidence: z.array(z.object({ title: z.string(), detail: z.string() })),
   reviewed: z.boolean(),
   reviewNote: z.string().nullable(),
+  plannedAction: plannedActionSchema.nullable().default(null),
 }) satisfies z.ZodType<Volume>
 
 const reviewBodySchema = z.object(
@@ -46,6 +49,13 @@ const reviewBodySchema = z.object(
   { error: "Send the review as a JSON object with a note." }
 )
 
+const INVALID_PLAN_MESSAGE = `Send the plan as a JSON object whose action is one of ${PLANNED_ACTIONS.join(", ")}, or null to clear it.`
+
+const planBodySchema = z.object(
+  { action: z.enum(PLANNED_ACTIONS, INVALID_PLAN_MESSAGE).nullable() },
+  INVALID_PLAN_MESSAGE
+)
+
 export type ReviewErrorCode = Extract<
   ApiErrorCode,
   "invalid_note" | "volume_not_found" | "already_reviewed"
@@ -54,6 +64,14 @@ export type ReviewErrorCode = Extract<
 export type ReviewResult =
   | { ok: true; volume: Volume }
   | { ok: false; code: ReviewErrorCode; message: string }
+
+export type PlanResult =
+  | { ok: true; volume: Volume }
+  | {
+      ok: false
+      code: Extract<ApiErrorCode, "invalid_plan" | "volume_not_found">
+      message: string
+    }
 
 export type VolumeStore = ReturnType<typeof createVolumeStore>
 
@@ -102,7 +120,28 @@ export function createVolumeStore(seed: unknown = fixtures) {
     return { ok: true, volume: structuredClone(volume) }
   }
 
-  return { listVolumes, reviewVolume }
+  function setPlan(id: string, body: unknown): PlanResult {
+    const volume = volumes.find((candidate) => candidate.id === id)
+    if (!volume) {
+      return {
+        ok: false,
+        code: "volume_not_found",
+        message: `No volume with ID ${id} exists.`,
+      }
+    }
+    const parsed = planBodySchema.safeParse(body)
+    if (!parsed.success) {
+      return {
+        ok: false,
+        code: "invalid_plan",
+        message: parsed.error.issues[0].message,
+      }
+    }
+    volume.plannedAction = parsed.data.action
+    return { ok: true, volume: structuredClone(volume) }
+  }
+
+  return { listVolumes, reviewVolume, setPlan }
 }
 
 export const volumeStore = createVolumeStore()
