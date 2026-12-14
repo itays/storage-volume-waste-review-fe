@@ -29,6 +29,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { AppShell } from "@/components/waste-review/app-shell"
+import { VolumeCompare } from "@/components/waste-review/volume-compare"
 import { VolumeDrawer } from "@/components/waste-review/volume-drawer"
 import {
   type OpenVolume,
@@ -67,14 +68,17 @@ function WasteReviewPage() {
   const query = useQuery(volumesQueryOptions(tier))
   const [drawer, setDrawer] = useState<DrawerState>()
   const [compared, setCompared] = useState<CompareSelection>([])
+  const [compareOpen, setCompareOpen] = useState(false)
   const [selectionTier, setSelectionTier] = useState(tier)
   if (selectionTier !== tier) {
     setSelectionTier(tier)
     setDrawer(undefined)
     setCompared([])
+    setCompareOpen(false)
   }
   const openerRef = useRef<HTMLElement | null>(null)
   const compareButtonRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
 
   const openVolume = useCallback<OpenVolume>((volume, opener) => {
     openerRef.current = opener
@@ -88,6 +92,11 @@ function WasteReviewPage() {
   const selectedVolume = query.data?.volumes.find(
     (volume) => volume.id === drawer?.volumeId
   )
+  const [first, second] = compared.map((id) =>
+    query.data?.volumes.find((volume) => volume.id === id)
+  )
+  const comparedVolumes =
+    first && second ? ([first, second] as const) : undefined
 
   return (
     <AppShell>
@@ -103,7 +112,7 @@ function WasteReviewPage() {
           <GlobalCounts totals={query.data?.totals} />
         </div>
 
-        <Card className="min-h-96 flex-1 gap-0 pb-0">
+        <Card ref={cardRef} className="min-h-96 flex-1 gap-0 pb-0">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3 pb-4">
             <TierSelect
               tier={tier}
@@ -171,8 +180,15 @@ function WasteReviewPage() {
               <CompareBar
                 count={compared.length}
                 compareRef={compareButtonRef}
-                onCompare={() => {}}
-                onClear={() => setCompared([])}
+                onCompare={() => setCompareOpen(true)}
+                onClear={() => {
+                  cardRef.current
+                    ?.querySelector<HTMLElement>(
+                      '[role="checkbox"][aria-checked="true"]'
+                    )
+                    ?.focus()
+                  setCompared([])
+                }}
               />
             </>
           )}
@@ -192,6 +208,14 @@ function WasteReviewPage() {
         }
         returnFocusTo={openerRef}
       />
+      {comparedVolumes && (
+        <VolumeCompare
+          volumes={comparedVolumes}
+          open={compareOpen}
+          onOpenChange={setCompareOpen}
+          returnFocusTo={compareButtonRef}
+        />
+      )}
     </AppShell>
   )
 }
