@@ -248,3 +248,28 @@ test("a failed plan save keeps the selection and changes nothing @save-error", a
   expect(await serverList(request)).toEqual(before)
   await expect(globalCounts(page)).toHaveText(countsText(before.totals))
 })
+
+test("the plan choices lock while a save is pending @slow", async ({
+  page,
+}, testInfo) => {
+  const target = PLAN_TARGET[width(testInfo)]
+
+  await openApp(page)
+  await page.getByRole("button", { name: target.name, exact: true }).click()
+  const plan = drawer(page, target.name).getByRole("region", {
+    name: "Planned action",
+  })
+
+  await radio(page, target.name, "Keep").click()
+  await plan.getByRole("button", { name: "Save plan" }).click()
+  await expect(plan.getByRole("button", { name: "Saving plan…" })).toBeVisible()
+  await expect(radio(page, target.name, "Resize")).toBeDisabled()
+  await snap(page, testInfo, "plan-pending-locked")
+
+  await expect(plan.getByText("Plan: Keep")).toBeVisible()
+  await expect(radio(page, target.name, "Resize")).toBeEnabled()
+  await expect(radio(page, target.name, "Keep")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  )
+})

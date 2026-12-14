@@ -113,6 +113,7 @@ export function PlanSection({ volume }: { volume: Volume }) {
           aria-labelledby={`${id}-heading`}
           aria-describedby={missingChoice ? errorId : undefined}
           aria-invalid={missingChoice}
+          disabled={mutation.isPending}
           value={selected}
           onValueChange={(value) => {
             setSelected(plannedActionSchema.parse(value))
