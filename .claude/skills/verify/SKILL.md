@@ -1,7 +1,7 @@
 ---
 
 name: verify
-description: Drive the storage volume waste review app (TanStack Start web UI plus its /api/volumes endpoints) the way an analyst does, on an isolated dev server, and capture proof. Use to confirm a change to the volume table, savings tier filter, volume drawer, review save, planned action, or the API works in the real app, under any DEMO_SCENARIO (normal, empty, load-error, save-error, slow) and at phone (390px) and laptop (1440px) widths.
+description: Drive the storage volume waste review app (TanStack Start web UI plus its /api/volumes endpoints) the way an analyst does, on an isolated dev server, and capture proof. Use to confirm a change to the volume table, savings tier filter, volume drawer, review save, planned action, changed evidence, or the API works in the real app, under any DEMO_SCENARIO (normal, empty, load-error, save-error, slow) and at phone (390px) and laptop (1440px) widths.
 ---
 
 # Verify the storage volume waste review app
@@ -88,6 +88,7 @@ To prove new behavior, add a journey: a new `test(...)` in the matching file, or
 | Plan choice / save                  | `radio` `Keep` / `Resize` / `Migrate to gp3` / `Delete`; `button` `Save plan` (`Saving plan…`) / `Clear plan`                                   |
 | Delete confirmation                 | `alertdialog` `Record Delete as the plan?`; `button` `Record Delete plan` / `Cancel`                                                            |
 | Plan outcome                        | text `Plan saved.` / `Plan cleared.` ; alert `Plan not saved` ; error `Choose a planned action.`                                                |
+| Changed evidence                    | text `Evidence changed` in the row; in the drawer, text `Evidence changed since review`, `Changed since review`, `At review: <detail>`          |
 | Load failure                        | alert containing `Volumes couldn't be loaded`, with a `Retry` button                                                                            |
 | Empty data                          | text `No volumes to review`; empty tier: `No <Tier> volumes`                                                                                    |
 | URL state                           | `?tier=<Tier>`; `All` removes the param                                                                                                         |
