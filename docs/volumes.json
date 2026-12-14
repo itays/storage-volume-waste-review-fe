@@ -145,6 +145,16 @@
     "evidence": [
       {
         "title": "IOPS headroom",
+        "detail": "Provisioned 12,000 IOPS; peak observed over 30 days rose to 7,900."
+      },
+      {
+        "title": "Batch workload",
+        "detail": "Usage spikes only during nightly runs and returns to near zero within two hours."
+      }
+    ],
+    "evidenceAtReview": [
+      {
+        "title": "IOPS headroom",
         "detail": "Provisioned 12,000 IOPS; peak observed over 30 days was 1,450."
       },
       {

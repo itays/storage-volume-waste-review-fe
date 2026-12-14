@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  EvidenceChangedStatus,
   PlanStatus,
   ReviewStatus,
 } from "@/components/waste-review/review-status"
@@ -95,6 +96,11 @@ const columns = helper.columns([
     cell: ({ row }) => (
       <div className="flex flex-col gap-0.5">
         <ReviewStatus reviewed={row.original.reviewed} />
+        {row.original.evidenceChanges.length > 0 && (
+          <span className="text-xs">
+            <EvidenceChangedStatus />
+          </span>
+        )}
         <span className="text-xs text-muted-foreground">
           <PlanStatus action={row.original.plannedAction} />
         </span>

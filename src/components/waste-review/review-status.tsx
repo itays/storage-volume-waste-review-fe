@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, FileDiffIcon } from "lucide-react"
 import type { PlannedAction } from "@/lib/volumes"
 
 export function ReviewStatus({ reviewed }: { reviewed: boolean }) {
@@ -10,6 +10,15 @@ export function ReviewStatus({ reviewed }: { reviewed: boolean }) {
   ) : (
     <span className="whitespace-nowrap text-muted-foreground">
       Needs review
+    </span>
+  )
+}
+
+export function EvidenceChangedStatus() {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+      <FileDiffIcon aria-hidden="true" className="size-3.5" />
+      Evidence changed
     </span>
   )
 }

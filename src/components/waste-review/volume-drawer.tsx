@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { cn } from "cn"
-import { CircleAlertIcon } from "lucide-react"
+import { CircleAlertIcon, FileDiffIcon } from "lucide-react"
 import { type RefObject, useId, useRef, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -35,6 +35,7 @@ import {
   withUpdatedVolume,
 } from "@/lib/volume-api"
 import {
+  type EvidenceChange,
   REVIEW_NOTE_MAX_LENGTH,
   type Volume,
   type VolumeList,
@@ -83,25 +84,7 @@ function VolumeDetails({ volume }: { volume: Volume }) {
       </SheetHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
         <VolumeFacts volume={volume} />
-        <section
-          aria-labelledby="evidence-heading"
-          className="flex flex-col gap-3"
-        >
-          <h3 id="evidence-heading" className="font-medium">
-            Evidence
-          </h3>
-          <ul className="flex flex-col gap-3">
-            {volume.evidence.map((item) => (
-              <li
-                key={item.title}
-                className="flex flex-col gap-1 rounded-lg border p-3"
-              >
-                <span className="font-medium">{item.title}</span>
-                <span className="text-muted-foreground">{item.detail}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <EvidenceSection volume={volume} />
         {volume.reviewed ? (
           <section
             ref={justSaved ? focusOnMount : undefined}
@@ -175,6 +158,90 @@ function VolumeFacts({ volume }: { volume: Volume }) {
         <Muted>estimated, per month</Muted>
       </Fact>
     </dl>
+  )
+}
+
+const CHANGE_MARKER = {
+  added: "New since review",
+  changed: "Changed since review",
+  removed: "No longer reported",
+} as const satisfies Record<EvidenceChange["kind"], string>
+
+function EvidenceSection({ volume }: { volume: Volume }) {
+  const changes = new Map(
+    volume.evidenceChanges.map((change) => [change.title, change])
+  )
+  const removed = volume.evidenceChanges.filter(
+    (change) => change.kind === "removed"
+  )
+
+  return (
+    <section aria-labelledby="evidence-heading" className="flex flex-col gap-3">
+      <h3 id="evidence-heading" className="font-medium">
+        Evidence
+      </h3>
+      {volume.evidenceChanges.length > 0 && (
+        <Alert role="note">
+          <FileDiffIcon />
+          <AlertTitle>Evidence changed since review</AlertTitle>
+          <AlertDescription>
+            Changed items show what you saw at review time. This does not change
+            the savings tier.
+          </AlertDescription>
+        </Alert>
+      )}
+      <ul className="flex flex-col gap-3">
+        {volume.evidence.map((item) => {
+          const change = changes.get(item.title)
+          return (
+            <EvidenceItem
+              key={item.title}
+              title={item.title}
+              marker={change && CHANGE_MARKER[change.kind]}
+              detail={item.detail}
+              detailAtReview={
+                change?.kind === "changed" ? change.detailAtReview : undefined
+              }
+            />
+          )
+        })}
+        {removed.map((change) => (
+          <EvidenceItem
+            key={`removed-${change.title}`}
+            title={change.title}
+            marker={CHANGE_MARKER.removed}
+            detailAtReview={change.detailAtReview}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function EvidenceItem({
+  title,
+  marker,
+  detail,
+  detailAtReview,
+}: {
+  title: string
+  marker?: string
+  detail?: string
+  detailAtReview?: string
+}) {
+  return (
+    <li className="flex flex-col gap-1 rounded-lg border p-3">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-medium">{title}</span>
+        {marker && <span className="text-xs font-medium">{marker}</span>}
+      </span>
+      {detail && <span className="text-muted-foreground">{detail}</span>}
+      {detailAtReview && (
+        <span className="text-xs text-muted-foreground">
+          At review: {detailAtReview}
+        </span>
+      )}
+    </li>
   )
 }
 
