@@ -1,6 +1,6 @@
 # Storage volume waste review
 
-A one-screen review page for a cloud cost analyst. The analyst filters storage volumes by savings tier, inspects the waste evidence for a volume, and records a one-time review note. A review records human attention only. It keeps the finding, savings tier and evidence, and changes nothing in AWS. The analyst can also record a planned action (Keep, Resize, Migrate to gp3, or Delete) for any volume. A plan is a note of intent. It does not mark the volume reviewed, keeps its tier, and changes nothing in AWS.
+A one-screen review page for a cloud cost analyst. The analyst filters storage volumes by savings tier, inspects the waste evidence for a volume, and records a one-time review note. A review records human attention only. It keeps the finding, savings tier and evidence, and changes nothing in AWS. The analyst can also record a planned action (Keep, Resize, Migrate to gp3, or Delete) for any volume. A plan is a note of intent. It does not mark the volume reviewed, keeps its tier, and changes nothing in AWS. When a reviewed volume's evidence changes after its review, the table marks it `Evidence changed`, and the drawer shows each change next to what the analyst saw at review time. The savings tier stays as it is.
 
 Built with TanStack Start, TanStack Query, TanStack Table and shadcn/ui on Base UI.
 
@@ -17,13 +17,15 @@ Reviews and plans live in server memory. They survive a browser refresh and rese
 
 All reads, filtering, totals, validation and writes run on the server (`src/server/volume-store.ts`, served by the route handlers in `src/routes/api/`).
 
-| Request                                                                                                           | Success                                                                                                            | Errors                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `GET /api/volumes?tier=All\|Major\|Significant\|Moderate\|Minor`                                                  | `200` with `{ volumes, totals }`. `totals` counts every volume, whatever the filter. A missing `tier` means `All`. | `400 invalid_tier`                                                                     |
-| `POST /api/volumes/:volumeId/review` with `{ "note": string }`                                                    | `200` with the updated volume                                                                                      | `400 invalid_json`, `422 invalid_note`, `404 volume_not_found`, `409 already_reviewed` |
-| `PUT /api/volumes/:volumeId/plan` with `{ "action": "Keep" \| "Resize" \| "Migrate to gp3" \| "Delete" \| null }` | `200` with the updated volume. `null` clears the plan. Sending the same body again gives the same result.          | `400 invalid_json`, `422 invalid_plan`, `404 volume_not_found`                         |
+| Request                                                                                                           | Success                                                                                                                                                   | Errors                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /api/volumes?tier=All\|Major\|Significant\|Moderate\|Minor`                                                  | `200` with `{ volumes, totals }`. `totals` counts every volume, whatever the filter. A missing `tier` means `All`. Each volume carries `evidenceChanges`. | `400 invalid_tier`                                                                     |
+| `POST /api/volumes/:volumeId/review` with `{ "note": string }`                                                    | `200` with the updated volume                                                                                                                             | `400 invalid_json`, `422 invalid_note`, `404 volume_not_found`, `409 already_reviewed` |
+| `PUT /api/volumes/:volumeId/plan` with `{ "action": "Keep" \| "Resize" \| "Migrate to gp3" \| "Delete" \| null }` | `200` with the updated volume. `null` clears the plan. Sending the same body again gives the same result.                                                 | `400 invalid_json`, `422 invalid_plan`, `404 volume_not_found`                         |
 
 The server trims the note and accepts 1 to 500 characters. A plan can be set, changed or cleared at any time, before or after the review, and changes only `plannedAction`. Every error body has the shape `{ "error": { "code", "message" } }`.
+
+`evidenceChanges` lists how a reviewed volume's evidence differs from the evidence saved with its review. Items match by title, and each entry is `{ "kind": "added", "title", "detail" }`, `{ "kind": "changed", "title", "detail", "detailAtReview" }` or `{ "kind": "removed", "title", "detailAtReview" }`, where `detail` is the current detail. The list is empty for an unreviewed volume and right after a review. It never changes the tier, finding or savings.
 
 ```bash
 curl -s "localhost:3000/api/volumes?tier=Major"
@@ -34,6 +36,8 @@ curl -s -X PUT localhost:3000/api/volumes/vol-001/plan \
 ```
 
 ## Demo scenarios
+
+In the default data, vol-006 was reviewed when its IOPS peak was 1,450, and the peak has since risen to 7,900. It is the one volume marked `Evidence changed`. Its tier is still Significant.
 
 Set `DEMO_SCENARIO` when you start the server to show a request state:
 
