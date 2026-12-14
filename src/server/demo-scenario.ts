@@ -10,10 +10,23 @@ const demoScenarioSchema = z.enum(["empty", "load-error", "save-error", "slow"])
 
 const SLOW_RESPONSE_MS = 1500
 
-const FAILURE_MESSAGES = {
-  load: "Volumes could not be loaded. Try again.",
-  save: "The review could not be saved. Try again.",
-}
+const FAILURES = {
+  load: {
+    scenario: "load-error",
+    message: "Volumes could not be loaded. Try again.",
+  },
+  save: {
+    scenario: "save-error",
+    message: "The review could not be saved. Try again.",
+  },
+  plan: {
+    scenario: "save-error",
+    message: "The plan could not be saved. Try again.",
+  },
+} as const satisfies Record<
+  string,
+  { scenario: z.infer<typeof demoScenarioSchema>; message: string }
+>
 
 const emptyStore = createVolumeStore([])
 
@@ -27,13 +40,14 @@ export function activeStore(): VolumeStore {
 }
 
 export async function demoFailure(
-  operation: keyof typeof FAILURE_MESSAGES
+  operation: keyof typeof FAILURES
 ): Promise<Response | undefined> {
   const scenario = demoScenario()
   if (scenario === "slow") {
     await new Promise((resolve) => setTimeout(resolve, SLOW_RESPONSE_MS))
   }
-  if (scenario === `${operation}-error`) {
-    return apiError("server_error", FAILURE_MESSAGES[operation])
+  const failure = FAILURES[operation]
+  if (scenario === failure.scenario) {
+    return apiError("server_error", failure.message)
   }
 }

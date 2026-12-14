@@ -15,7 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ReviewStatus } from "@/components/waste-review/review-status"
+import {
+  PlanStatus,
+  ReviewStatus,
+} from "@/components/waste-review/review-status"
 import { TierBadge } from "@/components/waste-review/tier-badge"
 import type { Volume } from "@/lib/volumes"
 
@@ -89,7 +92,14 @@ const columns = helper.columns([
   helper.accessor("reviewed", {
     header: "Review status",
     meta: { className: "w-[14%]" },
-    cell: ({ getValue }) => <ReviewStatus reviewed={getValue()} />,
+    cell: ({ row }) => (
+      <div className="flex flex-col gap-0.5">
+        <ReviewStatus reviewed={row.original.reviewed} />
+        <span className="text-xs text-muted-foreground">
+          <PlanStatus action={row.original.plannedAction} />
+        </span>
+      </div>
+    ),
   }),
   helper.display({
     id: "details",

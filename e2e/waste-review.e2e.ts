@@ -197,3 +197,98 @@ test("history navigation never reopens a drawer the user did not reopen", async 
   await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
   await expect(page.getByRole("dialog")).toBeHidden()
 })
+
+test("record, change and clear a plan without touching the review", async ({
+  page,
+}) => {
+  await page.goto("/?tier=Significant")
+  await expect(globalCounts(page)).toBeVisible()
+  const [counts] = await globalCounts(page).allTextContents()
+  const row = volumeRow(page, "build-cache-eu")
+  await expect(row.getByText("No plan recorded")).toBeVisible()
+
+  const nameButton = page.getByRole("button", {
+    name: "build-cache-eu",
+    exact: true,
+  })
+  await nameButton.click()
+  const drawer = page.getByRole("dialog", { name: "build-cache-eu" })
+  const plan = drawer.getByRole("region", { name: "Planned action" })
+  const save = plan.getByRole("button", { name: "Save plan" })
+  await expect(plan.getByText("No plan recorded")).toBeVisible()
+
+  await plan.getByRole("radio", { name: "Keep", exact: true }).click()
+  await save.click()
+  await expect(plan.getByText("Plan: Keep", { exact: true })).toBeVisible()
+
+  await plan.getByRole("radio", { name: "Migrate to gp3", exact: true }).click()
+  await save.click()
+  await expect(
+    plan.getByText("Plan: Migrate to gp3", { exact: true })
+  ).toBeVisible()
+  await expect(drawer.getByText("Needs review")).toBeVisible()
+  await expect(drawer.getByText("Significant", { exact: true })).toBeVisible()
+  await expect(globalCounts(page)).toHaveText(counts)
+
+  await page.keyboard.press("Escape")
+  await expect(row.getByText("Plan: Migrate to gp3")).toBeVisible()
+  await expect(row.getByText("Needs review")).toBeVisible()
+
+  await page.reload()
+  await expect(row.getByText("Plan: Migrate to gp3")).toBeVisible()
+  await nameButton.click()
+  await expect(
+    plan.getByRole("radio", { name: "Migrate to gp3", exact: true })
+  ).toHaveAttribute("aria-checked", "true")
+
+  await plan.getByRole("button", { name: "Clear plan" }).click()
+  await expect(plan.getByText("Plan cleared.")).toBeVisible()
+  await expect(plan.getByText("No plan recorded")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(row.getByText("No plan recorded")).toBeVisible()
+  await expect(globalCounts(page)).toHaveText(counts)
+})
+
+test("a Delete plan asks first, and Cancel or Escape keeps the drawer open", async ({
+  page,
+}) => {
+  await page.goto("/?tier=Minor")
+  await page
+    .getByRole("button", { name: "dev-sandbox-02", exact: true })
+    .click()
+  const drawer = page.getByRole("dialog", { name: "dev-sandbox-02" })
+  const plan = drawer.getByRole("region", { name: "Planned action" })
+  const save = plan.getByRole("button", { name: "Save plan" })
+  const deleteRadio = plan.getByRole("radio", { name: "Delete", exact: true })
+  const confirm = page.getByRole("alertdialog", {
+    name: "Record Delete as the plan?",
+  })
+
+  await deleteRadio.click()
+  await save.click()
+  await expect(confirm).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(confirm).toBeHidden()
+  await expect(drawer).toBeVisible()
+  await expect(save).toBeFocused()
+  await expect(deleteRadio).toHaveAttribute("aria-checked", "true")
+
+  await save.click()
+  await confirm.getByRole("button", { name: "Cancel" }).click()
+  await expect(confirm).toBeHidden()
+  await expect(drawer).toBeVisible()
+  await expect(save).toBeFocused()
+  await expect(plan.getByText("No plan recorded")).toBeVisible()
+
+  await save.click()
+  await confirm.getByRole("button", { name: "Record Delete plan" }).click()
+  await expect(plan.getByText("Plan: Delete", { exact: true })).toBeVisible()
+  await expect(save).toBeFocused()
+  await expect(drawer.getByText("Needs review")).toBeVisible()
+  await expect(drawer.getByText("Minor", { exact: true })).toBeVisible()
+
+  await page.keyboard.press("Escape")
+  await expect(
+    volumeRow(page, "dev-sandbox-02").getByText("Plan: Delete")
+  ).toBeVisible()
+})

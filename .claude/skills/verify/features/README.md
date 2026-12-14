@@ -11,29 +11,31 @@ This directory is the maintained source for verifying the app's user-facing beha
 
 ## Fixture facts the journeys rely on
 
-| ID      | Name                                   | Tier        | Arrives reviewed | Notable                |
-| ------- | -------------------------------------- | ----------- | ---------------- | ---------------------- |
-| vol-001 | analytics-scratch-01                   | Major       | no               | Laptop review target   |
-| vol-002 | ml-training-cache                      | Major       | no               | Phone review target    |
-| vol-003 | null (shows `Unnamed volume`)          | Major       | no               | `lastAttached` is null |
-| vol-004 | orders-db-data                         | Significant | no               |                        |
-| vol-005 | legacy-app-root                        | Significant | no               | Drawer facts journey   |
-| vol-006 | Finance Reconciliation Batch Staging … | Significant | yes              | Very long name         |
-| vol-009 | null                                   | Moderate    | yes              |                        |
-| vol-011 | dev-sandbox-02                         | Minor       | no               | `owner` is null        |
-| vol-012 | jenkins-agent-root                     | Minor       | no               | API review target      |
+| ID      | Name                                   | Tier        | Arrives reviewed | Notable                        |
+| ------- | -------------------------------------- | ----------- | ---------------- | ------------------------------ |
+| vol-001 | analytics-scratch-01                   | Major       | no               | Laptop review target           |
+| vol-002 | ml-training-cache                      | Major       | no               | Phone review target            |
+| vol-003 | null (shows `Unnamed volume`)          | Major       | no               | `lastAttached` is null         |
+| vol-004 | orders-db-data                         | Significant | no               |                                |
+| vol-005 | legacy-app-root                        | Significant | no               | Drawer facts journey           |
+| vol-006 | Finance Reconciliation Batch Staging … | Significant | yes              | Very long name, `Plan: Resize` |
+| vol-008 | logs-archive                           | Moderate    | no               | Laptop plan target             |
+| vol-009 | null                                   | Moderate    | yes              |                                |
+| vol-010 | staging-redis                          | Moderate    | no               | Phone plan target              |
+| vol-011 | dev-sandbox-02                         | Minor       | no               | `owner` is null                |
+| vol-012 | jenkins-agent-root                     | Minor       | no               | API review target              |
 
 Tier sizes: Major 3, Significant 4, Moderate 3, Minor 2.
 
 ## Scenario coverage
 
-| Scenario     | Journeys                                                                     |
-| ------------ | ---------------------------------------------------------------------------- |
-| `normal`     | volume-table, tier-filter, volume-drawer, review-save, volumes-api           |
-| `empty`      | volume-table (empty state), volumes-api                                      |
-| `load-error` | volume-table (error and retry), volumes-api                                  |
-| `save-error` | review-save (failure keeps the note), volumes-api                            |
-| `slow`       | volume-table (skeletons), review-save (pending button), volumes-api (timing) |
+| Scenario     | Journeys                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| `normal`     | volume-table, tier-filter, volume-drawer, review-save, planned-action, volumes-api              |
+| `empty`      | volume-table (empty state), volumes-api                                                         |
+| `load-error` | volume-table (error and retry), volumes-api                                                     |
+| `save-error` | review-save (failure keeps the note), planned-action (failure keeps the selection), volumes-api |
+| `slow`       | volume-table (skeletons), review-save (pending button), volumes-api (timing)                    |
 
 ## Driving conventions
 
@@ -59,4 +61,5 @@ Each feature file starts with an H1 title and one paragraph that describes the u
 - [Savings tier filter](./tier-filter.md): filtering, URL state, deep links, unknown tiers, and global counts while filtered.
 - [Volume drawer](./volume-drawer.md): opening from either button, facts and evidence, missing data, already-reviewed volumes, and focus return.
 - [Review save](./review-save.md): validation, a successful save with server-side effects, persistence across reload, save failure, and the pending state.
+- [Planned action](./planned-action.md): recording, changing and clearing a plan, the Delete confirmation, the table's plan line, and save failure.
 - [Volumes API](./volumes-api.md): `GET /api/volumes` and `POST /api/volumes/:volumeId/review`, with every status code and scenario.
