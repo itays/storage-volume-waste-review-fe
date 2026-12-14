@@ -1,6 +1,6 @@
 # Volumes API
 
-The server owns all reads, filtering, totals, validation, and writes. `GET /api/volumes?tier=…` returns `{ volumes, totals }`, where `totals` always counts every volume. `POST /api/volumes/:volumeId/review` with `{ "note": string }` records a one-time review. Every error body has the shape `{ "error": { "code", "message" } }`.
+The server owns all reads, filtering, totals, validation, and writes. `GET /api/volumes?tier=…` returns `{ volumes, totals }`, where `totals` always counts every volume. `POST /api/volumes/:volumeId/review` with `{ "note": string }` records a one-time review. `PUT /api/volumes/:volumeId/plan` with `{ "action": "Keep" | "Resize" | "Migrate to gp3" | "Delete" | null }` sets or clears the planned action. Every error body has the shape `{ "error": { "code", "message" } }`.
 
 ## Sub-features
 
@@ -9,9 +9,10 @@ The server owns all reads, filtering, totals, validation, and writes. `GET /api/
 - `api-invalid-tier` returns `400 invalid_tier` for an unknown or wrongly cased tier.
 - `api-review-ok` returns `200` with the updated volume and a trimmed note.
 - `api-review-errors`: `400 invalid_json`, `422 invalid_note` (blank, not a string, over 500 characters), `404 volume_not_found`, and `409 already_reviewed` (including a repeat review).
+- `api-plan`: `PUT …/plan` returns `200` with the updated volume and changes only `plannedAction`, whether or not the volume is reviewed. `null` clears it. Errors: `400 invalid_json`, `422 invalid_plan`, `404 volume_not_found`. There is no 409.
 - `api-empty`: in the `empty` scenario, GET returns no volumes and zero totals, and POST returns 404.
 - `api-load-error`: in the `load-error` scenario, GET returns `500 server_error` before it checks the tier.
-- `api-save-error`: in the `save-error` scenario, POST returns `500 server_error` and the store does not change.
+- `api-save-error`: in the `save-error` scenario, POST review and PUT plan return `500 server_error`, each with its own message, and the store does not change.
 - `api-slow`: in the `slow` scenario, both routes take at least 1.4 seconds.
 
 ## How to get to it (user POV)

@@ -1,4 +1,5 @@
 import { CheckIcon } from "lucide-react"
+import type { PlannedAction } from "@/lib/volumes"
 
 export function ReviewStatus({ reviewed }: { reviewed: boolean }) {
   return reviewed ? (
@@ -10,5 +11,13 @@ export function ReviewStatus({ reviewed }: { reviewed: boolean }) {
     <span className="whitespace-nowrap text-muted-foreground">
       Needs review
     </span>
+  )
+}
+
+export function PlanStatus({ action }: { action: PlannedAction | null }) {
+  return action ? (
+    <span>Plan: {action}</span>
+  ) : (
+    <span className="text-muted-foreground">No plan recorded</span>
   )
 }

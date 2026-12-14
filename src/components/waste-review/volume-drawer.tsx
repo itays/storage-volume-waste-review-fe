@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { PlanSection } from "@/components/waste-review/plan-section"
 import { ReviewStatus } from "@/components/waste-review/review-status"
 import { TierBadge } from "@/components/waste-review/tier-badge"
 import { displayName, formatGiB, formatUsd, formatUtcDate } from "@/lib/format"
@@ -31,7 +32,7 @@ import {
   ApiRequestError,
   saveReview,
   volumesQueryKey,
-  withReviewedVolume,
+  withUpdatedVolume,
 } from "@/lib/volume-api"
 import {
   REVIEW_NOTE_MAX_LENGTH,
@@ -68,7 +69,7 @@ export function VolumeDrawer({
 
 function VolumeDetails({ volume }: { volume: Volume }) {
   const [justSaved, setJustSaved] = useState(false)
-  const review = useSaveReview(volume.id, () => setJustSaved(true))
+  const review = useSaveReview(volume, () => setJustSaved(true))
   const reviewFormId = useId()
 
   return (
@@ -131,6 +132,7 @@ function VolumeDetails({ volume }: { volume: Volume }) {
         ) : (
           <ReviewForm id={reviewFormId} review={review} />
         )}
+        <PlanSection volume={volume} />
       </div>
       {!volume.reviewed && (
         <ReviewFooter formId={reviewFormId} review={review} />
@@ -197,15 +199,15 @@ function Muted({ children }: { children: React.ReactNode }) {
 
 type ReviewMutation = UseMutationResult<Volume, Error, string>
 
-function useSaveReview(volumeId: string, onSaved: () => void) {
+function useSaveReview(volume: Volume, onSaved: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (note: string) => saveReview(volumeId, note),
+    mutationFn: (note: string) => saveReview(volume.id, note),
     onSuccess: (reviewed) => {
       onSaved()
       queryClient.setQueriesData<VolumeList>(
         { queryKey: volumesQueryKey },
-        (list) => list && withReviewedVolume(list, reviewed)
+        (list) => list && withUpdatedVolume(list, volume, reviewed)
       )
       void queryClient.invalidateQueries({ queryKey: volumesQueryKey })
     },

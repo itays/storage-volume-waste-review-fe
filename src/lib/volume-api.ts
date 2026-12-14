@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import type {
   ApiError,
   ApiErrorCode,
+  PlannedAction,
   TierFilter,
   Volume,
   VolumeList,
@@ -68,19 +69,29 @@ export function saveReview(volumeId: string, note: string) {
   )
 }
 
-export function withReviewedVolume(
+export function savePlan(volumeId: string, action: PlannedAction | null) {
+  return request<Volume>(`/api/volumes/${encodeURIComponent(volumeId)}/plan`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action }),
+  })
+}
+
+export function withUpdatedVolume(
   list: VolumeList,
-  reviewed: Volume
+  previous: Volume,
+  next: Volume
 ): VolumeList {
-  const previous = list.volumes.find((volume) => volume.id === reviewed.id)
-  const wasNeedingReview = !previous?.reviewed
+  const listed =
+    list.volumes.find((volume) => volume.id === next.id) ?? previous
+  const needingReviewDelta = Number(!next.reviewed) - Number(!listed.reviewed)
   return {
     volumes: list.volumes.map((volume) =>
-      volume.id === reviewed.id ? reviewed : volume
+      volume.id === next.id ? next : volume
     ),
     totals: {
       ...list.totals,
-      needingReview: list.totals.needingReview - (wasNeedingReview ? 1 : 0),
+      needingReview: list.totals.needingReview + needingReviewDelta,
     },
   }
 }
