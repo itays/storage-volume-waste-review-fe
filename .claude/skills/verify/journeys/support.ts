@@ -43,6 +43,12 @@ export async function snap(page: Page, testInfo: TestInfo, name: string) {
   await testInfo.attach(name, { path, contentType: "image/png" })
 }
 
+export async function settleAnimations(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished))
+  )
+}
+
 export async function attachJson(
   testInfo: TestInfo,
   name: string,

@@ -1,12 +1,12 @@
 ---
 
 name: verify
-description: Drive the storage volume waste review app (TanStack Start web UI plus its /api/volumes endpoints) the way an analyst does, on an isolated dev server, and capture proof. Use to confirm a change to the volume table, savings tier filter, volume drawer, review save, planned action, changed evidence, or the API works in the real app, under any DEMO_SCENARIO (normal, empty, load-error, save-error, slow) and at phone (390px) and laptop (1440px) widths.
+description: Drive the storage volume waste review app (TanStack Start web UI plus its /api/volumes endpoints) the way an analyst does, on an isolated dev server, and capture proof. Use to confirm a change to the volume table, savings tier filter, volume drawer, review save, planned action, changed evidence, volume comparison, or the API works in the real app, under any DEMO_SCENARIO (normal, empty, load-error, save-error, slow) and at phone (390px) and laptop (1440px) widths.
 ---
 
 # Verify the storage volume waste review app
 
-One page (`/`) lists storage volumes with waste findings. The analyst filters by savings tier, opens a volume in a drawer, saves a one-time review note, and records a planned action. The server keeps everything in memory, seeded from `docs/volumes.json`: 12 volumes, 10 needing review. A server restart resets it.
+One page (`/`) lists storage volumes with waste findings. The analyst filters by savings tier, opens a volume in a drawer, saves a one-time review note, records a planned action, and compares two selected volumes side by side. The server keeps everything in memory, seeded from `docs/volumes.json`: 12 volumes, 10 needing review. A server restart resets it.
 
 Every helper lives in `.claude/skills/verify/scripts/` and runs from any directory. `S=.claude/skills/verify/scripts` below means that path from the repo root.
 
@@ -67,31 +67,33 @@ done
 $S/stop.sh --all
 ```
 
-Each UI journey runs in both projects (`laptop`, `phone`). API journeys run once, under `laptop`. `journeys/support.ts` holds the shared handles: `openApp` (navigate, then wait for hydration), `chooseTier`, `drawer`, `volumeRow`, `globalCounts`, `serverList` (server truth over HTTP), `snap` (screenshot to disk and the report), and `expectNoPageHorizontalScroll`.
+Each UI journey runs in both projects (`laptop`, `phone`). API journeys run once, under `laptop`. `journeys/support.ts` holds the shared handles: `openApp` (navigate, then wait for hydration), `chooseTier`, `drawer`, `volumeRow`, `globalCounts`, `serverList` (server truth over HTTP), `snap` (screenshot to disk and the report), `settleAnimations` (wait for sheet transitions before a `snap`), and `expectNoPageHorizontalScroll`.
 
 To prove new behavior, add a journey: a new `test(...)` in the matching file, or a new `*.verify.ts` file. Give it a scenario tag. Use the handles in `support.ts`, and assert both what the UI shows and what `serverList` returns. A journey that saves a review must use a volume that no other journey reviews in the same instance (see `REVIEW_TARGET` and `API_REVIEW_TARGET`). Otherwise the second review returns `409 already_reviewed`.
 
 ### Stable handles
 
-| What                                | Handle                                                                                                                                          |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Global counts                       | text `/\d+ volumes? · \d+ needs? review/`                                                                                                       |
-| Result count for the current filter | exact text `N volumes` / `1 volume` (an `aria-live` paragraph)                                                                                  |
-| Tier filter                         | `combobox` named `Savings tier`, then `option` `All tiers` / `Major` / `Significant` / `Moderate` / `Minor`                                     |
-| Table                               | `table` named `Storage volumes`; `aria-busy="true"` while loading                                                                               |
-| Open a volume                       | `button` named exactly the volume name, or `button` `View details for <name>` (`View details for Unnamed volume vol-003` for an unnamed volume) |
-| Drawer                              | `dialog` named the volume name (`Unnamed volume` when the name is null)                                                                         |
-| Note field / save                   | label `Review note`; `button` `Save review` (`Saving review…` while pending)                                                                    |
-| Drawer close                        | `button` `Close`, or the Escape key                                                                                                             |
-| Save outcome                        | text `Review saved.` ; alert `Review not saved` ; field error `Enter a review note.`                                                            |
-| Planned action                      | `region` `Planned action`; text `Plan: <action>` or `No plan recorded`, in the drawer and the row                                               |
-| Plan choice / save                  | `radio` `Keep` / `Resize` / `Migrate to gp3` / `Delete`; `button` `Save plan` (`Saving plan…`) / `Clear plan`                                   |
-| Delete confirmation                 | `alertdialog` `Record Delete as the plan?`; `button` `Record Delete plan` / `Cancel`                                                            |
-| Plan outcome                        | text `Plan saved.` / `Plan cleared.` ; alert `Plan not saved` ; error `Choose a planned action.`                                                |
-| Changed evidence                    | text `Evidence changed` in the row; in the drawer, text `Evidence changed since review`, `Changed since review`, `At review: <detail>`          |
-| Load failure                        | alert containing `Volumes couldn't be loaded`, with a `Retry` button                                                                            |
-| Empty data                          | text `No volumes to review`; empty tier: `No <Tier> volumes`                                                                                    |
-| URL state                           | `?tier=<Tier>`; `All` removes the param                                                                                                         |
+| What                                | Handle                                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Global counts                       | text `/\d+ volumes? · \d+ needs? review/`                                                                                                                   |
+| Result count for the current filter | exact text `N volumes` / `1 volume` (an `aria-live` paragraph)                                                                                              |
+| Tier filter                         | `combobox` named `Savings tier`, then `option` `All tiers` / `Major` / `Significant` / `Moderate` / `Minor`                                                 |
+| Table                               | `table` named `Storage volumes`; `aria-busy="true"` while loading                                                                                           |
+| Open a volume                       | `button` named exactly the volume name, or `button` `View details for <name>` (`View details for Unnamed volume vol-003` for an unnamed volume)             |
+| Drawer                              | `dialog` named the volume name (`Unnamed volume` when the name is null)                                                                                     |
+| Note field / save                   | label `Review note`; `button` `Save review` (`Saving review…` while pending)                                                                                |
+| Drawer close                        | `button` `Close`, or the Escape key                                                                                                                         |
+| Save outcome                        | text `Review saved.` ; alert `Review not saved` ; field error `Enter a review note.`                                                                        |
+| Planned action                      | `region` `Planned action`; text `Plan: <action>` or `No plan recorded`, in the drawer and the row                                                           |
+| Plan choice / save                  | `radio` `Keep` / `Resize` / `Migrate to gp3` / `Delete`; `button` `Save plan` (`Saving plan…`) / `Clear plan`                                               |
+| Delete confirmation                 | `alertdialog` `Record Delete as the plan?`; `button` `Record Delete plan` / `Cancel`                                                                        |
+| Plan outcome                        | text `Plan saved.` / `Plan cleared.` ; alert `Plan not saved` ; error `Choose a planned action.`                                                            |
+| Compare selection                   | `checkbox` `Select <name> to compare` (`Select Unnamed volume vol-003 to compare`); bar text `1 of 2 selected` / `2 selected`; `button` `Compare` / `Clear` |
+| Comparison                          | `dialog` `Compare volumes`; `table` `Volume comparison`, one `rowheader` per row label, one `cell` per volume                                               |
+| Changed evidence                    | text `Evidence changed` in the row; in the drawer, text `Evidence changed since review`, `Changed since review`, `At review: <detail>`                      |
+| Load failure                        | alert containing `Volumes couldn't be loaded`, with a `Retry` button                                                                                        |
+| Empty data                          | text `No volumes to review`; empty tier: `No <Tier> volumes`                                                                                                |
+| URL state                           | `?tier=<Tier>`; `All` removes the param                                                                                                                     |
 
 ### API
 
