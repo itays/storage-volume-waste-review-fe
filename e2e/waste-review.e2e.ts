@@ -292,3 +292,45 @@ test("a Delete plan asks first, and Cancel or Escape keeps the drawer open", asy
     volumeRow(page, "dev-sandbox-02").getByText("Plan: Delete")
   ).toBeVisible()
 })
+
+test("flags only the volume whose evidence changed after its review", async ({
+  page,
+}) => {
+  const name =
+    "Finance Reconciliation Batch Staging Volume with Extended Retention and Multi-Region Replication Window"
+  await page.goto("/")
+  const flagged = page
+    .getByRole("table", { name: "Storage volumes" })
+    .getByRole("row")
+    .filter({ hasText: "Evidence changed" })
+  await expect(flagged).toHaveCount(1)
+  await expect(flagged.getByText("Reviewed")).toBeVisible()
+
+  await flagged.getByRole("button", { name, exact: true }).click()
+  const drawer = page.getByRole("dialog", { name })
+  await expect(drawer.getByText("Evidence changed since review")).toBeVisible()
+  await expect(
+    drawer.getByText("This does not change the savings tier.", {
+      exact: false,
+    })
+  ).toBeVisible()
+  const changed = drawer
+    .getByRole("listitem")
+    .filter({ hasText: "Changed since review" })
+  await expect(changed).toHaveCount(1)
+  await expect(changed.getByText("IOPS headroom")).toBeVisible()
+  await expect(
+    changed.getByText(
+      "Provisioned 12,000 IOPS; peak observed over 30 days rose to 7,900.",
+      { exact: true }
+    )
+  ).toBeVisible()
+  await expect(
+    changed.getByText(
+      "At review: Provisioned 12,000 IOPS; peak observed over 30 days was 1,450.",
+      { exact: true }
+    )
+  ).toBeVisible()
+  await expect(drawer.getByText("Significant", { exact: true })).toBeVisible()
+  await expect(drawer.getByText("Reviewed", { exact: true })).toBeVisible()
+})
