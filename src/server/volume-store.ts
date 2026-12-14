@@ -1,6 +1,8 @@
 import { z } from "zod"
 import {
   type ApiErrorCode,
+  type Evidence,
+  type EvidenceChange,
   PLANNED_ACTIONS,
   plannedActionSchema,
   REVIEW_NOTE_MAX_LENGTH,
@@ -11,7 +13,18 @@ import {
 } from "@/lib/volumes"
 import fixtures from "../../docs/volumes.json"
 
-const volumeSchema = z.object({
+type StoredVolume = Omit<
+  Volume,
+  "reviewed" | "reviewNote" | "evidenceChanges"
+> & {
+  review: { note: string; evidence: Evidence[] } | null
+}
+
+const evidenceSchema = z.array(
+  z.object({ title: z.string(), detail: z.string() })
+)
+
+const seedVolumeFields = {
   id: z.string(),
   name: z.string().nullable(),
   region: z.string(),
@@ -24,11 +37,74 @@ const volumeSchema = z.object({
   state: z.string(),
   monthlyCostUsd: z.number(),
   estimatedMonthlySavingsUsd: z.number(),
-  evidence: z.array(z.object({ title: z.string(), detail: z.string() })),
-  reviewed: z.boolean(),
-  reviewNote: z.string().nullable(),
+  evidence: evidenceSchema,
   plannedAction: plannedActionSchema.nullable().default(null),
-}) satisfies z.ZodType<Volume>
+}
+
+const seedVolumeSchema = z
+  .discriminatedUnion("reviewed", [
+    z.object({
+      ...seedVolumeFields,
+      reviewed: z.literal(true),
+      reviewNote: z.string().min(1),
+      evidenceAtReview: evidenceSchema.optional(),
+    }),
+    z.object({
+      ...seedVolumeFields,
+      reviewed: z.literal(false),
+      reviewNote: z.null(),
+      evidenceAtReview: z.never().optional(),
+    }),
+  ])
+  .transform(
+    ({ reviewed, reviewNote, evidenceAtReview, ...volume }): StoredVolume => ({
+      ...volume,
+      review: reviewed
+        ? { note: reviewNote, evidence: evidenceAtReview ?? volume.evidence }
+        : null,
+    })
+  )
+
+function evidenceChanges(
+  atReview: Evidence[],
+  current: Evidence[]
+): EvidenceChange[] {
+  const detailsAtReview = new Map(
+    atReview.map((item) => [item.title, item.detail])
+  )
+  const currentTitles = new Set(current.map((item) => item.title))
+  return [
+    ...current.flatMap((item): EvidenceChange[] => {
+      const detailAtReview = detailsAtReview.get(item.title)
+      if (detailAtReview === undefined) {
+        return [{ kind: "added", ...item }]
+      }
+      return detailAtReview === item.detail
+        ? []
+        : [{ kind: "changed", ...item, detailAtReview }]
+    }),
+    ...atReview
+      .filter((item) => !currentTitles.has(item.title))
+      .map(
+        (item): EvidenceChange => ({
+          kind: "removed",
+          title: item.title,
+          detailAtReview: item.detail,
+        })
+      ),
+  ]
+}
+
+function toVolume({ review, ...volume }: StoredVolume): Volume {
+  return structuredClone({
+    ...volume,
+    reviewed: review !== null,
+    reviewNote: review?.note ?? null,
+    evidenceChanges: review
+      ? evidenceChanges(review.evidence, volume.evidence)
+      : [],
+  })
+}
 
 const reviewBodySchema = z.object(
   {
@@ -76,19 +152,19 @@ export type PlanResult =
 export type VolumeStore = ReturnType<typeof createVolumeStore>
 
 export function createVolumeStore(seed: unknown = fixtures) {
-  const volumes = z.array(volumeSchema).parse(seed)
+  const volumes = z.array(seedVolumeSchema).parse(seed)
 
   function listVolumes(tier: TierFilter): VolumeList {
-    return structuredClone({
-      volumes:
-        tier === "All"
-          ? volumes
-          : volumes.filter((volume) => volume.tier === tier),
+    return {
+      volumes: volumes
+        .filter((volume) => tier === "All" || volume.tier === tier)
+        .map(toVolume),
       totals: {
         volumes: volumes.length,
-        needingReview: volumes.filter((volume) => !volume.reviewed).length,
+        needingReview: volumes.filter((volume) => volume.review === null)
+          .length,
       },
-    })
+    }
   }
 
   function reviewVolume(id: string, body: unknown): ReviewResult {
@@ -100,7 +176,7 @@ export function createVolumeStore(seed: unknown = fixtures) {
         message: `No volume with ID ${id} exists.`,
       }
     }
-    if (volume.reviewed) {
+    if (volume.review) {
       return {
         ok: false,
         code: "already_reviewed",
@@ -115,9 +191,11 @@ export function createVolumeStore(seed: unknown = fixtures) {
         message: parsed.error.issues[0].message,
       }
     }
-    volume.reviewed = true
-    volume.reviewNote = parsed.data.note
-    return { ok: true, volume: structuredClone(volume) }
+    volume.review = {
+      note: parsed.data.note,
+      evidence: structuredClone(volume.evidence),
+    }
+    return { ok: true, volume: toVolume(volume) }
   }
 
   function setPlan(id: string, body: unknown): PlanResult {
@@ -138,7 +216,7 @@ export function createVolumeStore(seed: unknown = fixtures) {
       }
     }
     volume.plannedAction = parsed.data.action
-    return { ok: true, volume: structuredClone(volume) }
+    return { ok: true, volume: toVolume(volume) }
   }
 
   return { listVolumes, reviewVolume, setPlan }

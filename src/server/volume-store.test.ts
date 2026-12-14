@@ -138,6 +138,135 @@ describe("reviewVolume", () => {
   })
 })
 
+describe("evidenceChanges", () => {
+  const VOL_006_CHANGE = {
+    kind: "changed",
+    title: "IOPS headroom",
+    detail:
+      "Provisioned 12,000 IOPS; peak observed over 30 days rose to 7,900.",
+    detailAtReview:
+      "Provisioned 12,000 IOPS; peak observed over 30 days was 1,450.",
+  }
+
+  function changedVolumes(source = store) {
+    return Object.fromEntries(
+      source
+        .listVolumes("All")
+        .volumes.filter((volume) => volume.evidenceChanges.length > 0)
+        .map((volume) => [volume.id, volume.evidenceChanges])
+    )
+  }
+
+  function reviewedSeed(evidenceAtReview: Volume["evidence"]) {
+    return [
+      {
+        ...fixtures[0],
+        reviewed: true,
+        reviewNote: "Checked",
+        evidence: [
+          { title: "Utilization", detail: "Peak 80% over 30 days." },
+          { title: "Snapshots", detail: "Three daily snapshots." },
+          { title: "Owner", detail: "Dana Levi" },
+        ],
+        evidenceAtReview,
+      },
+    ]
+  }
+
+  it("reports only vol-006, whose IOPS headroom changed after its review", () => {
+    expect(changedVolumes()).toEqual({ "vol-006": [VOL_006_CHANGE] })
+    expect(store.listVolumes("Significant").volumes).toContainEqual(
+      expect.objectContaining({
+        id: "vol-006",
+        tier: "Significant",
+        reviewed: true,
+        estimatedMonthlySavingsUsd: 420,
+      })
+    )
+  })
+
+  it("reports no changes right after a fresh review", () => {
+    const result = store.reviewVolume("vol-001", { note: "Checked" })
+
+    expect(result).toMatchObject({ ok: true, volume: { evidenceChanges: [] } })
+    expect(changedVolumes()).toEqual({ "vol-006": [VOL_006_CHANGE] })
+  })
+
+  it("keeps vol-006's change when its plan changes", () => {
+    expect(store.setPlan("vol-006", { action: "Keep" })).toMatchObject({
+      ok: true,
+      volume: { evidenceChanges: [VOL_006_CHANGE] },
+    })
+  })
+
+  it("lists changed and added items in current order, then removed items", () => {
+    const seeded = createVolumeStore(
+      reviewedSeed([
+        { title: "Retention", detail: "Kept for 7 days." },
+        { title: "Owner", detail: "Dana Levi" },
+        { title: "Utilization", detail: "Peak 12% over 30 days." },
+        { title: "Tags", detail: "No cost-center tag." },
+      ])
+    )
+
+    expect(changedVolumes(seeded)).toEqual({
+      "vol-001": [
+        {
+          kind: "changed",
+          title: "Utilization",
+          detail: "Peak 80% over 30 days.",
+          detailAtReview: "Peak 12% over 30 days.",
+        },
+        { kind: "added", title: "Snapshots", detail: "Three daily snapshots." },
+        {
+          kind: "removed",
+          title: "Retention",
+          detailAtReview: "Kept for 7 days.",
+        },
+        {
+          kind: "removed",
+          title: "Tags",
+          detailAtReview: "No cost-center tag.",
+        },
+      ],
+    })
+  })
+
+  it("reports no changes when the evidence at review matches in another order", () => {
+    const seeded = createVolumeStore(
+      reviewedSeed([
+        { title: "Owner", detail: "Dana Levi" },
+        { title: "Snapshots", detail: "Three daily snapshots." },
+        { title: "Utilization", detail: "Peak 80% over 30 days." },
+      ])
+    )
+
+    expect(changedVolumes(seeded)).toEqual({})
+  })
+
+  it("treats a reviewed seed without evidenceAtReview as unchanged", () => {
+    const { evidenceAtReview: _, ...seed } = reviewedSeed([])[0]
+
+    expect(changedVolumes(createVolumeStore([seed]))).toEqual({})
+  })
+
+  it.each([
+    ["a reviewed volume without a note", { reviewed: true, reviewNote: null }],
+    [
+      "an unreviewed volume with a note",
+      { reviewed: false, reviewNote: "Stray note" },
+    ],
+    [
+      "an unreviewed volume with evidence at review",
+      { reviewed: false, reviewNote: null, evidenceAtReview: [] },
+    ],
+  ])("rejects a seed with %s", (_label, overrides) => {
+    expect(() =>
+      createVolumeStore([{ ...fixtures[0], ...overrides }])
+    ).toThrow()
+  })
+})
+
 describe("setPlan", () => {
   function plans() {
     return Object.fromEntries(

@@ -20,6 +20,11 @@ export const plannedActionSchema = z.enum(PLANNED_ACTIONS)
 
 export type Evidence = { title: string; detail: string }
 
+export type EvidenceChange =
+  | { kind: "added"; title: string; detail: string }
+  | { kind: "changed"; title: string; detail: string; detailAtReview: string }
+  | { kind: "removed"; title: string; detailAtReview: string }
+
 export type Volume = {
   id: string
   name: string | null
@@ -37,6 +42,7 @@ export type Volume = {
   reviewed: boolean
   reviewNote: string | null
   plannedAction: PlannedAction | null
+  evidenceChanges: EvidenceChange[]
 }
 
 export type VolumeList = {
