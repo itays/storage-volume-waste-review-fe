@@ -334,3 +334,74 @@ test("flags only the volume whose evidence changed after its review", async ({
   await expect(drawer.getByText("Significant", { exact: true })).toBeVisible()
   await expect(drawer.getByText("Reviewed", { exact: true })).toBeVisible()
 })
+
+function compareCheckbox(page: Page, name: string) {
+  return page.getByRole("checkbox", { name: `Select ${name} to compare` })
+}
+
+test("compare two volumes side by side with their own tiers and savings", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByText("12 volumes", { exact: true })).toBeVisible()
+  const compare = page.getByRole("button", { name: "Compare", exact: true })
+
+  await compareCheckbox(page, "logs-archive").check()
+  await expect(page.getByText("1 of 2 selected", { exact: true })).toBeVisible()
+  await expect(compare).toBeDisabled()
+
+  await compareCheckbox(page, "orders-db-data").check()
+  await expect(page.getByText("2 selected", { exact: true })).toBeVisible()
+  await compare.click()
+
+  const sheet = page.getByRole("dialog", { name: "Compare volumes" })
+  const header = sheet.getByRole("row").first()
+  await expect(header.getByText("logs-archive", { exact: true })).toBeVisible()
+  await expect(
+    header.getByText("orders-db-data", { exact: true })
+  ).toBeVisible()
+  const tier = sheet.getByRole("row", { name: /^Savings tier/ })
+  await expect(tier.getByRole("cell")).toHaveText(["Moderate", "Significant"])
+  const savings = sheet.getByRole("row", {
+    name: /^Estimated monthly savings/,
+  })
+  await expect(savings.getByRole("cell")).toHaveText(["$110", "$64"])
+
+  await page.keyboard.press("Escape")
+  await expect(sheet).toBeHidden()
+  await expect(compare).toBeFocused()
+  await expect(compareCheckbox(page, "logs-archive")).toBeChecked()
+  await expect(compareCheckbox(page, "orders-db-data")).toBeChecked()
+})
+
+test("only two volumes can be selected, and Clear empties the selection", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await compareCheckbox(page, "logs-archive").check()
+  await compareCheckbox(page, "Unnamed volume vol-003").check()
+  await expect(compareCheckbox(page, "staging-redis")).toBeDisabled()
+  await expect(compareCheckbox(page, "logs-archive")).toBeEnabled()
+
+  await page.getByRole("button", { name: "Clear", exact: true }).click()
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0)
+  await expect(compareCheckbox(page, "Unnamed volume vol-003")).toBeFocused()
+  await expect(compareCheckbox(page, "staging-redis")).toBeEnabled()
+  await expect(
+    page.getByRole("button", { name: "Compare", exact: true })
+  ).toHaveCount(0)
+})
+
+test("changing the tier filter clears the selection", async ({ page }) => {
+  await page.goto("/")
+  await compareCheckbox(page, "analytics-scratch-01").check()
+  await compareCheckbox(page, "ml-training-cache").check()
+  await expect(page.getByText("2 selected", { exact: true })).toBeVisible()
+
+  await page.getByRole("combobox", { name: "Savings tier" }).click()
+  await page.getByRole("option", { name: "Major" }).click()
+  await expect(page.getByText("3 volumes", { exact: true })).toBeVisible()
+  await expect(compareCheckbox(page, "analytics-scratch-01")).not.toBeChecked()
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0)
+  await expect(page.getByText("2 selected", { exact: true })).toHaveCount(0)
+})
